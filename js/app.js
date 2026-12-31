@@ -59,7 +59,7 @@ function bukaLain() {
 const JH = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 let pionTerakhir = null;
 const petak = n => { const t = H.tglHari(S, n); return [R.hari[n - 1].minggu, H.wd(t)]; };
-const labelHari = n => { const t = H.tglHari(S, n), d = R.hari[n - 1]; return `${H.namaHari(t)} ${H.tglPendek(t, false)}, minggu ${d.minggu}, ${d.menit} menit${S.hari[n]?.ok ? ', selesai' : t < kini ? ', terlewat' : ''}`; };
+const labelHari = n => { const t = H.tglHari(S, n), d = R.hari[n - 1]; return `${H.namaHari(t)} ${H.tglPendek(t, false)}, minggu ${d.minggu}, ${d.menit} menit${S.hari[n]?.ok ? ', selesai' : t < kini ? ', terlewat' : ''}${H.kebablasan(S, t) ? ', ' + sebut(S.lichess.kilat[t]) : ''}`; };
 function papanJalan(pilih) {
   const n0 = nIni(), w0 = mIni(), selesai = R.hari.filter(d => S.hari[d.n]?.ok).length, akhir = H.akhirMinggu(S, 26), sisa = H.keHari(akhir) - H.keHari(kini);
   const peta = {}; R.hari.forEach(d => { const [w, y] = petak(d.n); peta[w + '-' + y] = d.n; });
@@ -68,7 +68,7 @@ function papanJalan(pilih) {
     const n = peta[w + '-' + y], g = (w + y) % 2 ? ' g' : '';
     if (!n) { papan.append(h('span.luar')); continue; }
     const ok = S.hari[n]?.ok;
-    papan.append(h('button', { type: 'button', tabindex: n === fokus ? 0 : -1, 'data-n': n, 'aria-label': labelHari(n), class: (ok ? 'ok' : H.tglHari(S, n) < kini ? 'lewat' : '') + g + (n === pilih && n !== n0 ? ' pilih' : '') }));
+    papan.append(h('button', { type: 'button', tabindex: n === fokus ? 0 : -1, 'data-n': n, 'aria-label': labelHari(n), class: (ok ? 'ok' : H.tglHari(S, n) < kini ? 'lewat' : '') + (H.kebablasan(S, H.tglHari(S, n)) ? ' jebol' : '') + g + (n === pilih && n !== n0 ? ' pilih' : '') }));
   }
   const fase = R.fase.map((nama, i) => { const m = R.minggu.filter(x => x.fase === i + 1).map(x => x.minggu); return { nama, a: m[0], b: m[m.length - 1] }; });
   fase.slice(1).forEach(f => papan.append(h('i.batasfase', { style: { left: (f.a - 1) / 26 * 100 + '%' } })));
@@ -92,7 +92,7 @@ function papanJalan(pilih) {
       h('.papan-hari', { 'aria-hidden': 'true', style: { gridColumn: 1 } }, JH.map(x => h('span', {}, x.slice(0, 3)))), papan,
       h('.promosi', { 'aria-hidden': 'true' }, ikon('p-q'), h('span.besar', {}, S.atur.target)),
       h('.papan-fase', {}, fase.map((f, i) => h('div', { style: { gridColumn: `${f.a} / ${f.b + 1}` }, class: n0 && R.minggu[w0 - 1].fase === i + 1 ? 'kini' : '' }, f.nama)))),
-    h('.papan-kaki', {}, h('div', {}, h('span.kunci', {}, h('i.ok'), 'Selesai'), h('span.kunci', {}, h('i.lewat'), 'Terlewat'), h('span.kunci', {}, h('i'), 'Belum tiba'), h('span.kunci', { style: { color: 'var(--isi1)' } }, 'Minggu evaluasi')), baca));
+    h('.papan-kaki', {}, h('div', {}, h('span.kunci', {}, h('i.ok'), 'Selesai'), h('span.kunci', {}, h('i.lewat'), 'Terlewat'), h('span.kunci', {}, h('i'), 'Belum tiba'), R.hari.some(d => H.kebablasan(S, H.tglHari(S, d.n))) ? h('span.kunci', {}, h('i.jebol'), 'Kebablasan') : null, h('span.kunci', { style: { color: 'var(--isi1)' } }, 'Minggu evaluasi')), baca));
 }
 
 /* ---------- satu hari ---------- */
@@ -133,7 +133,7 @@ function lembarHari(n) {
       h('.geser', {}, h('a.tmb', { href: n > 1 ? '#/hari/' + (n - 1) : '#/hari/1', 'aria-label': 'Hari sebelumnya' }, '‹'), h('a.tmb', { href: '#/hari/' + Math.min(180, n + 1), 'aria-label': 'Hari berikutnya' }, '›'))),
     daftarLangkah(n, () => { sel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); kabar('Semua langkah beres. Cek syaratnya, lalu tandai selesai.'); }), tautanHari(n),
     h('p.syarat', {}, h('b', {}, 'Selesai kalau: '), d.selesaiKalau), isianHasil(n, 'hasil'),
-    h('.hari-aksi', {}, ok ? [h('span.tmb.sudah', {}, cek2(), 'Selesai'), h('button.tmb.tipis', { type: 'button', onclick: () => tandai(n, false) }, 'Batalkan centang')] : sel), ajakanPartai(n),
+    h('.hari-aksi', {}, ok ? [h('span.tmb.sudah', {}, cek2(), 'Selesai'), h('button.tmb.tipis', { type: 'button', onclick: () => tandai(n, false) }, 'Batalkan centang')] : sel), buktiHari(t), ajakanPartai(n),
     ini && n < 180 ? h('.besok', {}, h('h3', {}, `Besok, ${H.namaHari(H.tglHari(S, n + 1))} (${R.hari[n].menit} menit)`), h('p.redup', {}, H.tugas(S, n + 1).split('\n').slice(0, 2).map(x => x.replace(/^\d+\) /, '')).join(' '), ' ', h('a', { href: '#/hari/' + (n + 1) }, 'Baca lengkap'))) : null,
     h('.besok', {}, h('h3', {}, 'Sebelum setiap langkah'), ritual()));
 }
@@ -150,7 +150,7 @@ function takar(c) {
 const belumHabis = c => c.status && c.status !== 'Lolos' && !/Bullet|Blitz/.test(c.status) && H.akhirMinggu(S, c.minggu) >= kini ? h('p.kecil.redup', { style: { marginTop: '6px' } }, `Masih sementara. Minggu ini ditutup ${H.tglPendek(H.akhirMinggu(S, c.minggu), false)}.`) : null;
 function panelMinggu(w) {
   const c = H.checkin(S, w), m = H.materi(S, w);
-  return h('section', {}, h('h2', {}, 'Minggu ' + w), h('p', { style: { marginTop: '6px', fontWeight: 650 } }, m.fokus), takar(c), h('div', { style: { marginTop: '14px' }, class: 'deret' }, capStatus(c.status), h('a', { href: '#/checkin/' + w }, 'Buka check-in')), belumHabis(c),
+  return h('section', {}, h('h2', {}, 'Minggu ' + w), h('p', { style: { marginTop: '6px', fontWeight: 650 } }, m.fokus), takar(c), h('div', { style: { marginTop: '14px' }, class: 'deret' }, capStatus(c.status), h('a', { href: '#/checkin/' + w }, 'Buka check-in')), belumHabis(c), bedaLichess(w),
     h('dl.rinci', {}, [['Taktik & hitungan', m.temaPuzzle], ['Endgame', m.endgame], ['Strategi & repertoar', m.strategi], ['Aksi FIDE', m.aksiFide], ['Fokus saat main', m.fokusMain]].map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, kaitkan(b))))));
 }
 const ritual = () => h('ol.ritual', {}, R.rutinitas.map(r => h('li', {}, r)));
@@ -170,7 +170,7 @@ HAL[''] = HAL.hari = arg => {
   const w = n ? R.hari[n - 1].minggu : mIni();
   return [papanJalan(arg ? n : null), sambutan(), h('.dua', {},
     n ? lembarHari(n) : h('section.lembar', {}, h('h2', {}, kini < S.atur.mulai ? `Mulai ${H.namaHari(S.atur.mulai)}, ${H.tglPanjang(S.atur.mulai)}` : 'Di luar jadwal 26 minggu'), h('p', { style: { margin: '10px 0 16px' } }, kini < S.atur.mulai ? 'Hari pertama sudah bisa dibaca sekarang.' : 'Semua catatan tetap tersimpan. Lihat hasil akhirnya di Ringkasan.'), h('a.tmb.utama', { href: kini < S.atur.mulai ? '#/hari/1' : '#/ringkasan' }, kini < S.atur.mulai ? 'Baca hari pertama' : 'Buka Ringkasan')),
-    h('aside', {}, panelMinggu(w), h('section.goda', {}, h('h3', {}, 'Pengen main bullet atau blitz?'), h('p', {}, 'Tekan ini sebelum membuka Lichess.'), h('button.tmb.merah', { type: 'button', onclick: bukaTahan }, 'Tahan 10 menit'))))];
+    h('aside', {}, panelLichess(), panelMinggu(w), h('section.goda', {}, h('h3', {}, 'Pengen main bullet atau blitz?'), h('p', {}, 'Tekan ini sebelum membuka Lichess.'), h('button.tmb.merah', { type: 'button', onclick: bukaTahan }, 'Tahan 10 menit'))))];
 };
 
 /* ---------- menahan godaan ---------- */
@@ -184,6 +184,7 @@ function bukaTahan() {
   const catat = (x, teks) => { const c = x.cek[w] = x.cek[w] || {}; c.catatan = [c.catatan, teks].filter(Boolean).join('; '); };
   const tahan = () => { const p = isiPemicu(); d.close(); ubah(x => { x.godaan.push({ t: new Date().toISOString(), pemicu: p, hasil: 'tahan' }); if (p) catat(x, `Ditahan (${p})`); }); kabar(`Ditahan. Sudah ${ditahan + 1} kali Anda menang lawan godaan.`); };
   const jebol = () => {
+    if (S.cek[w]?.asal === 'lichess' && navigator.onLine) { d.close(); const p = isiPemicu(); ubah(x => { x.godaan.push({ t: new Date().toISOString(), pemicu: p, hasil: 'main' }); if (p) catat(x, `Kebablasan (${p})`); }); sinkron().then(() => { segarkan(); const k = S.lichess.kilat[kini]; kabar(k ? `Lichess mencatat ${sebut(k)} hari ini. Rencana jalan terus besok.` : 'Tercatat. Rencana jalan terus besok.'); }).catch(e => kabar(e.message)); return; }
     const bl = h('input', { type: 'number', id: 'jb', min: 0, max: 200, value: 0, inputmode: 'numeric' }), bz = h('input', { type: 'number', id: 'jz', min: 0, max: 200, value: 0, inputmode: 'numeric' });
     bawah.replaceChildren(h('p', {}, R.aturan.find(a => a.nama === 'Kalau kebablasan').isi + '.'), h('.tiga', { style: { gridTemplateColumns: '1fr 1fr' } }, h('.isian', {}, h('label', { for: 'jb' }, 'Partai bullet'), bl), h('.isian', {}, h('label', { for: 'jz' }, 'Partai blitz'), bz)),
       h('button.tmb.utama', { type: 'button', onclick: () => { const a = Math.max(0, Number(bl.value) || 0), b = Math.max(0, Number(bz.value) || 0), p = isiPemicu(); if (!a && !b) return kabar('Isi jumlah partainya.'); d.close(); ubah(x => { x.godaan.push({ t: new Date().toISOString(), pemicu: p, hasil: 'main', bullet: a, blitz: b }); const c = x.cek[w] = x.cek[w] || {}; c.bullet = (c.bullet || 0) + a; c.blitz = (c.blitz || 0) + b; if (p) catat(x, `Kebablasan (${p})`); }); kabar(`Tercatat di check-in minggu ${w}. Rencana jalan terus besok.`); } }, 'Catat ke check-in')); };
@@ -218,7 +219,7 @@ HAL.harian = () => {
 function barisHari(d) {
   const n = d.n, t = H.tglHari(S, n), ok = !!S.hari[n]?.ok, teks = H.tugas(S, n).split('\n').map(x => x.replace(/^\d+\) /, '')), id = 'brs' + n;
   const el = h('.brs', { class: 'brs' + (t === kini ? ' kini' : '') }), dalam = h('.brs-isi', { id, hidden: true });
-  const buka = h('button.brs-buka', { type: 'button', 'aria-expanded': 'false', 'aria-controls': id, onclick: () => { const y = dalam.hidden; if (y && !dalam.childNodes.length) dalam.append(daftarLangkah(n), ...[tautanHari(n)].filter(Boolean), h('p.syarat', { style: { marginTop: '12px' } }, h('b', {}, 'Selesai kalau: '), d.selesaiKalau), isianHasil(n, 'h' + n)); dalam.hidden = !y; buka.setAttribute('aria-expanded', String(y)); } }, h('span', {}, teks[0]), h('small', {}, S.hari[n]?.hasil ? 'Hasil: ' + S.hari[n].hasil : teks.slice(1).join(' ')));
+  const buka = h('button.brs-buka', { type: 'button', 'aria-expanded': 'false', 'aria-controls': id, onclick: () => { const y = dalam.hidden; if (y && !dalam.childNodes.length) dalam.append(daftarLangkah(n), ...[tautanHari(n)].filter(Boolean), h('p.syarat', { style: { marginTop: '12px' } }, h('b', {}, 'Selesai kalau: '), d.selesaiKalau), isianHasil(n, 'h' + n), ...[buktiHari(t)].filter(Boolean)); dalam.hidden = !y; buka.setAttribute('aria-expanded', String(y)); } }, h('span', {}, teks[0]), h('small', {}, S.hari[n]?.hasil ? 'Hasil: ' + S.hari[n].hasil : teks.slice(1).join(' ')));
   return isi(el, [h('.brs-atas', {}, h('button.centang', { type: 'button', role: 'checkbox', 'aria-checked': String(ok), 'aria-label': `Selesai, ${H.namaHari(t)} ${H.tglPanjang(t)}`, 'data-fokus': 'c' + n, onclick: () => tandai(n, !S.hari[n]?.ok) }, h('i', {}, cek())), h('time', { datetime: t }, h('b', {}, H.namaHari(t)), ' ', H.tglPendek(t, false)), buka, h('span.mnt', {}, d.menit + ' mnt')), dalam]);
 }
 
@@ -227,19 +228,78 @@ const pilihS = (id, opsi, nilai, kosongkan, on) => h('select', { id, name: id, o
 HAL.log = (a, b) => {
   if (a === 'baru') return borangPartai(null, b); if (a && b === 'ubah') return borangPartai(S.log.find(p => p.id === a)); if (a) return halPartai(S.log.find(p => p.id === a));
   const l = [...S.log].sort((x, y) => y.tanggal.localeCompare(x.tanggal)), belum = l.filter(p => p.dianalisis !== 'Ya').length;
-  return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Log Partai'), h('p', {}, R.catatanTab.log)), h('.deret', {}, h('a.tmb.utama', { href: '#/log/baru' }, 'Catat partai'), h('button.tmb', { type: 'button', onclick: e => ambilLichess(e.target) }, 'Ambil dari Lichess'))),
+  return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Log Partai'), h('p', {}, R.catatanTab.log)), h('.deret', {}, h('a.tmb.utama', { href: '#/log/baru' }, 'Catat partai'), h('button.tmb', { type: 'button', onclick: e => perbarui(e.target) }, 'Ambil dari Lichess'))),
     l.length ? [h('p', { style: { marginBottom: '12px' } }, `${l.length} partai tercatat. `, belum ? `${belum} belum dianalisis.` : 'Semua sudah dianalisis.'), h('div', {}, l.map(p => h('a.partai-brs', { href: '#/log/' + p.id }, h('span.tg.angka', {}, H.tglPendek(p.tanggal, false)), h('span', { class: 'hsl ' + p.hasil }, p.hasil || '-'), h('div', {}, h('div.p1', {}, h('i', { class: 'warna ' + p.warna }), `${p.warna || 'Warna?'} lawan ${p.lawan || 'tanpa rating'}, ${p.kontrol || '-'}`, p.pembukaan ? `, ${p.pembukaan}` : ''), h('div.p2', {}, p.momen || 'Pelajaran belum ditulis')), h('span.st', {}, p.dianalisis === 'Ya' ? h('span.cap-status', {}, p.penyebab || 'Dianalisis') : h('span.cap-status.awas', {}, 'Belum dianalisis')))))]
       : h('.kosong', {}, h('h3', {}, 'Belum ada partai'), h('p', {}, 'Main 1 partai rapid 15+10, lalu tempel PGN-nya di sini. Tanggal, warna, rating lawan, dan waktu pikir Anda terisi sendiri.'), h('a.tmb.utama', { href: '#/log/baru' }, 'Catat partai pertama'))];
 };
-const butuhNama = () => { if (S.atur.lichess) return false; kabar('Isi nama pengguna Lichess dulu.', 'Isi sekarang', () => { location.hash = '#/data'; }); return true; };
 async function denganTombol(btn, teks, fn) { const asli = btn.textContent; btn.disabled = true; btn.textContent = teks; try { await fn(); } catch (e) { kabar(e.message); } finally { btn.disabled = false; btn.textContent = asli; } }
-function ambilLichess(btn) {
-  if (butuhNama()) return;
-  denganTombol(btn, 'Mengambil...', async () => {
-    const g = await Lichess.partaiBaru(S.atur.lichess, S.atur.mulai, kini, S.log); if (!g.length) return kabar('Tidak ada partai rapid atau klasik baru di Lichess.');
-    ubah(x => g.forEach(p => { const i = Partai.isian(p.pgn, S.atur.lichess); x.log.push({ id: p.id, tanggal: i.tanggal || kini, kontrol: i.kontrol || 'Lainnya', warna: i.warna, lawan: i.lawan, hasil: i.hasil, penyebab: '', momen: '', dianalisis: 'Belum', pembukaan: i.pembukaan, tempat: 'Online', tautan: 'https://lichess.org/' + p.id, pgn: p.pgn }); }));
-    kabar(`${g.length} partai masuk ke log. Tulis momen kritisnya sebelum membuka mesin.`);
-  });
+
+/* ---------- sambungan Lichess ---------- */
+const butuhNama = () => { if (S.atur.lichess) return false; kabar('Sambungkan akun Lichess dulu.', 'Sambungkan', () => { location.hash = '#/data'; }); return true; };
+const idLichess = p => (p.tautan || '').match(/lichess\.org\/(?:game\/)?(\w{8})/)?.[1] || (/^\w{8}$/.test(p.id) ? p.id : null);
+let sedangSinkron = null, gagalSinkron = '';
+// Membaca akun, bullet dan blitz, partai rapid, lalu puzzle. Hasilnya: jumlah partai baru yang masuk ke log.
+function sinkron() {
+  if (sedangSinkron) return sedangSinkron;
+  const nama = S.atur.lichess;
+  return sedangSinkron = (async () => {
+    try {
+      const l = S.lichess, mulai = S.atur.mulai, ulang = !l.terakhir || !l.sejak || l.sejak > mulai, senin = l.terakhir ? H.mulaiMinggu(S, H.mingguKe(S, H.hariIni(new Date(l.terakhir)))) : mulai, sejak = ulang ? mulai : senin;
+      const akun = await Lichess.akun(nama), jalan = kini >= mulai, kilat = jalan ? await Lichess.kilat(nama, sejak) : {}, serius = jalan ? await Lichess.serius(nama, sejak) : [], aktif = await Lichess.aktivitas(nama);
+      if (S.atur.lichess !== nama) return 0;
+      let baru = 0;
+      ubah(x => {
+        const q = x.lichess, punya = new Set([...x.log.map(idLichess), ...(q.abaikan || [])]);
+        for (const d of Object.keys(q.kilat)) if (d >= sejak) delete q.kilat[d];
+        Object.assign(q.kilat, kilat); Object.assign(q.aktif, aktif); q.rating = akun.rating; q.sejak = ulang ? mulai : q.sejak; q.terakhir = new Date().toISOString();
+        for (const g of serius) if (!punya.has(g.id)) { let i; try { i = Partai.isian(g.pgn, nama); } catch { continue; } baru++; x.log.push({ id: g.id, tanggal: i.tanggal || kini, kontrol: i.kontrol || 'Lainnya', warna: i.warna, lawan: i.lawan, hasil: i.hasil, penyebab: '', momen: '', dianalisis: 'Belum', pembukaan: i.pembukaan, tempat: 'Online', tautan: 'https://lichess.org/' + g.id, pgn: g.pgn }); }
+        if (jalan) for (let w = 1; w <= mIni(); w++) H.isiDariLichess(x, w);
+        const w = mIni(), rt = H.ratingPatokan(x), c = x.cek[w];
+        if (jalan && c && rt && !rt.sementara && (!H.ada(c.rating) || c.asalRating === 'lichess')) { c.rating = rt.rating; c.asalRating = 'lichess'; }
+      }, false);
+      gagalSinkron = ''; return baru;
+    } catch (e) { gagalSinkron = e.message; throw e; } finally { sedangSinkron = null; }
+  })();
+}
+// Halaman yang aman digambar ulang tanpa menghapus isian yang belum disimpan
+const segarkan = () => { if (!sedangMengisi() && !/^#\/(log\/.|data|fide|materi)/.test(location.hash)) tampil(true); };
+function sinkronOtomatis() {
+  if (!S.atur.lichess || S.atur.otomatis === false || !navigator.onLine || (S.lichess.terakhir && Date.now() - new Date(S.lichess.terakhir) < 6e5)) return;
+  sinkron().then(n => { segarkan(); if (n) kabar(`${n} partai rapid baru masuk ke Log Partai. Tulis momen kritisnya dulu, baru buka mesin.`, 'Buka log', () => { location.hash = '#/log'; }); }).catch(segarkan);
+}
+const perbarui = (btn, lalu) => { if (butuhNama()) return; denganTombol(btn, 'Mengambil...', async () => { const n = await sinkron(); lalu ? lalu(n) : (tampil(true), kabar(n ? `${n} partai baru masuk ke Log Partai.` : 'Sudah yang terbaru.')); }); };
+const sebut = l => [l.bullet && `${l.bullet} bullet`, l.blitz && `${l.blitz} blitz`].filter(Boolean).join(' dan ') || 'nol bullet dan blitz';
+function pakaiLichess(w) { ubah(x => { H.isiDariLichess(x, w, true); }); const c = S.cek[w]; kabar(`Check-in minggu ${w} memakai angka Lichess: ${c.bullet} bullet, ${c.blitz} blitz.`); }
+// Peringatan saat isian sendiri lebih kecil daripada catatan Lichess
+function bedaLichess(w) {
+  const l = H.selisihLichess(S, w); if (!l) return null; const c = S.cek[w];
+  return h('.pesan', { style: { margin: '14px 0 0' } }, h('p', {}, `Lichess mencatat ${sebut(l)} di minggu ${w}. Isian Anda: ${c.bullet ?? 0} bullet, ${c.blitz ?? 0} blitz.`), h('button.tmb.mungil', { type: 'button', style: { marginTop: '8px' }, onclick: () => pakaiLichess(w) }, 'Pakai angka Lichess'));
+}
+// Bukti latihan satu hari: puzzle, latihan endgame, partai
+function buktiHari(t) {
+  if (!S.lichess.terakhir || t > kini) return null;
+  const k = S.lichess.kilat[t], a = S.lichess.aktif[t] || {}, n = S.log.filter(p => p.tanggal === t && p.tempat !== 'OTB').length;
+  const isiB = [a.puzzle && `${a.puzzle.benar + a.puzzle.salah} puzzle, ${a.puzzle.benar} benar`, ...(a.latihan || []).map(x => `Latihan ${x.nama}, ${x.posisi} posisi`), n && `${n} partai serius`, k && k.blitz && `${k.blitz} blitz`, k && k.bullet && `${k.bullet} bullet`].filter(Boolean);
+  return isiB.length ? h('.bukti', {}, h('h3', {}, 'Tercatat di Lichess'), h('ul', {}, isiB.map(x => h('li', { class: / (blitz|bullet)$/.test(x) && H.kebablasan(S, t) ? 'langgar' : '' }, x)))) : null;
+}
+function panelLichess() {
+  if (!S.atur.lichess) return h('section', {}, h('h3', {}, 'Sambungkan Lichess'), h('p.redup', { style: { margin: '4px 0 10px' } }, 'Bullet, blitz, puzzle, dan partai rapid terisi sendiri. Tanpa kata sandi.'), formLichess('lcd'));
+  const b = H.hariBersih(S, kini), nol = !H.kuotaBlitz(S, mIni()), q = S.lichess, jam = q.terakhir && new Date(q.terakhir), rt = H.ratingPatokan(S);
+  return h('section.lichess', {}, b !== null ? h('p.bersih', {}, h('span.besar', {}, b), h('span', {}, b === 0 ? (nol ? 'Hari ini sudah main bullet atau blitz' : 'Hari ini sudah main bullet') : nol ? 'hari tanpa bullet dan blitz' : 'hari tanpa bullet')) : null,
+    rt ? h('p', {}, `Rating ${/klasik/i.test(S.atur.patokan) ? 'klasik' : 'rapid'} ${rt.rating}`, rt.sementara ? `, masih sementara (${rt.partai} partai). Belum dipakai untuk check-in.` : '.') : null,
+    h('p.kecil.redup', { style: { marginTop: '4px' } }, gagalSinkron && !sedangSinkron ? gagalSinkron + ' ' : '', jam ? `Dari akun ${S.atur.lichess}, ${H.hariIni(jam) === kini ? '' : H.tglPendek(H.hariIni(jam), false) + ' '}pukul ${String(jam.getHours()).padStart(2, '0')}.${String(jam.getMinutes()).padStart(2, '0')}. ` : `Mengambil data ${S.atur.lichess}. `, h('button.sebaris', { type: 'button', onclick: e => perbarui(e.target) }, 'Perbarui')));
+}
+function formLichess(id) {
+  const inp = h('input', { type: 'text', id, value: S.atur.lichess, placeholder: 'Nama pengguna Lichess', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', maxlength: 120 });
+  return h('form.deret.sambung', { onsubmit: async e => {
+    e.preventDefault(); const v = inp.value.trim().replace(/^.*lichess\.org\/@\//, '').replace(/^@/, '').replace(/[/?#].*$/, ''), btn = e.submitter || e.target.querySelector('button');
+    if (!/^[\w-]{2,30}$/.test(v)) return kabar('Nama pengguna hanya huruf, angka, garis bawah, dan tanda hubung.');
+    denganTombol(btn, 'Menyambungkan...', async () => {
+      const a = await Lichess.akun(v);
+      ubah(x => { if (x.atur.lichess.toLowerCase() !== a.nama.toLowerCase()) x.lichess = H.kosong().lichess; x.atur.lichess = a.nama; }, false);
+      const n = await sinkron(); tampil(true); kabar(`Tersambung ke ${a.nama}.${n ? ` ${n} partai masuk ke Log Partai.` : ''}`);
+    });
+  } }, h('label.tanya', { for: id }, 'Nama pengguna Lichess'), inp, h('button.tmb.utama', {}, 'Sambungkan'));
 }
 function borangPartai(p, tgl) {
   const baru = !p, v = p || { tanggal: /^\d{4}-\d\d-\d\d$/.test(tgl || '') ? tgl : kini, kontrol: '15+10', warna: '', hasil: '', penyebab: '', dianalisis: 'Belum', tempat: 'Online' }, pesan = h('div');
@@ -263,7 +323,7 @@ function borangPartai(p, tgl) {
     k('', 'tanggal', 'Tanggal', h('input', { type: 'date', value: v.tanggal, required: true })), k('s', 'kontrol', 'Kontrol waktu', pilihS('kontrol', R.pilihan.kontrol, v.kontrol, null)), k('s', 'warna', 'Warna', pilihS('warna', R.pilihan.warna, v.warna, 'Pilih')), k('s', 'hasil', 'Hasil', pilihS('hasil', R.pilihan.hasil, v.hasil, 'Pilih')),
     k('s', 'lawan', 'Rating lawan', h('input', { type: 'number', min: 100, max: 3600, inputmode: 'numeric', value: v.lawan || '' })), k('', 'penyebab', 'Penyebab utama', pilihS('penyebab', R.pilihan.penyebab, v.penyebab, 'Belum tahu')), k('s', 'dianalisis', 'Dianalisis', pilihS('dianalisis', R.pilihan.dianalisis, v.dianalisis, null)), k('s', 'tempat', 'Online / OTB', pilihS('tempat', R.pilihan.tempat, v.tempat, null)),
     k('l12', 'momen', 'Momen kritis & pelajaran (1 kalimat)', h('textarea', { rows: 2, value: v.momen || '', placeholder: 'Langkah berapa, apa yang terlewat, apa yang seharusnya dicek' })), k('l6', 'pembukaan', 'Pembukaan', h('input', { type: 'text', value: v.pembukaan || '' })), k('l6', 'tautan', 'Tautan partai', h('input', { type: 'url', value: v.tautan || '', placeholder: 'https://lichess.org/' })),
-    h('.deret.l12', {}, h('button.tmb.utama', {}, 'Simpan partai'), h('a.tmb', { href: p ? '#/log/' + p.id : '#/log' }, 'Batal'), p ? h('button.tmb.merah', { type: 'button', style: { marginLeft: 'auto' }, onclick: () => { const i = S.log.findIndex(q => q.id === p.id), lama = S.log[i]; ubah(x => x.log.splice(i, 1), false); location.hash = '#/log'; kabar('Partai dihapus.', 'Kembalikan', () => ubah(x => x.log.splice(i, 0, lama))); } }, 'Hapus partai') : null)
+    h('.deret.l12', {}, h('button.tmb.utama', {}, 'Simpan partai'), h('a.tmb', { href: p ? '#/log/' + p.id : '#/log' }, 'Batal'), p ? h('button.tmb.merah', { type: 'button', style: { marginLeft: 'auto' }, onclick: () => { const i = S.log.findIndex(q => q.id === p.id), lama = S.log[i], idL = idLichess(lama); ubah(x => { x.log.splice(i, 1); if (idL) x.lichess.abaikan = [...(x.lichess.abaikan || []), idL]; }, false); location.hash = '#/log'; kabar('Partai dihapus.', 'Kembalikan', () => ubah(x => { x.log.splice(i, 0, lama); x.lichess.abaikan = (x.lichess.abaikan || []).filter(q => q !== idL); })); } }, 'Hapus partai') : null)
   ]);
   return [h('.kepala', {}, h('h1', {}, baru ? 'Catat partai' : 'Ubah partai')), h('.lembar', {}, f)];
 }
@@ -321,22 +381,22 @@ function putarUlang(p, g, momen, simpanP, gambar) {
 
 /* ---------- Check-in ---------- */
 HAL.checkin = a => {
-  const w = Math.min(26, Math.max(1, Number(a) || mIni())), c0 = H.checkin(S, w), panel = h('div'), tbody = h('tbody'), lewatMinggu = H.akhirMinggu(S, w) < kini;
+  const w = Math.min(26, Math.max(1, Number(a) || mIni())), c0 = { ...H.checkin(S, w), asal: S.cek[w]?.asal }, panel = h('div'), tbody = h('tbody'), lewatMinggu = H.akhirMinggu(S, w) < kini;
   // Hanya status dan tabel yang digambar ulang, supaya kolom yang sedang diisi tidak kehilangan fokus
   const gambar = () => {
     const c = H.checkin(S, w), tunda = ok => ok || (lewatMinggu ? false : null);
     const uji = [['Bullet nol', c.bullet === null ? null : c.bullet === 0, c.bullet ?? '-'], [c.kuotaBlitz ? `Blitz maksimal ${c.kuotaBlitz}` : 'Blitz nol', c.blitz === null ? null : c.blitz <= c.kuotaBlitz, c.blitz ?? '-'], [`Latihan minimal ${koma(c.jamMinimal)} jam`, tunda(c.jam >= c.jamMinimal), koma(c.jam)], [`${c.targetPartai} partai serius`, tunda(c.partai >= c.targetPartai), c.partai], ['Semua partai dianalisis', c.partai ? tunda(c.dianalisis >= c.partai) : null, `${c.dianalisis}/${c.partai}`]];
     const nolKarena = w > 1 && ['Bullet lagi', 'Blitz lewat kuota'].includes(H.checkin(S, w - 1).status) && R.minggu[w - 1].kuotaBlitz;
-    panel.replaceChildren(...isi(h('div'), [h('.deret', {}, h('h3', {}, 'Status'), capStatus(c.status)), belumHabis(c), nolKarena ? h('p.pesan', {}, 'Kuota blitz minggu ini nol karena minggu lalu kebablasan.') : null, h('ul.uji', {}, uji.map(([t, ok, v]) => h('li', { class: ok === null ? '' : ok ? 'ya' : 'tidak' }, h('span.t', { role: 'img', 'aria-label': ok === null ? 'Belum' : ok ? 'Terpenuhi' : 'Tidak terpenuhi' }, ok === null ? '' : ok ? '✓' : '✕'), t, h('b', {}, v)))),
+    panel.replaceChildren(...isi(h('div'), [h('.deret', {}, h('h3', {}, 'Status'), capStatus(c.status)), belumHabis(c), bedaLichess(w), nolKarena ? h('p.pesan', {}, 'Kuota blitz minggu ini nol karena minggu lalu kebablasan.') : null, h('ul.uji', {}, uji.map(([t, ok, v]) => h('li', { class: ok === null ? '' : ok ? 'ya' : 'tidak' }, h('span.t', { role: 'img', 'aria-label': ok === null ? 'Belum' : ok ? 'Terpenuhi' : 'Tidak terpenuhi' }, ok === null ? '' : ok ? '✓' : '✕'), t, h('b', {}, v)))),
       c.targetRating !== null ? h('p', { style: { marginTop: '12px' } }, `Target rating minggu ini ${c.targetRating}. `, c.selisih === null ? '' : c.selisih === 0 ? 'Rating Anda tepat di target.' : `Anda ${Math.abs(c.selisih)} poin ${c.selisih > 0 ? 'di atas' : 'di bawah'}nya.`) : null]).childNodes);
     tbody.replaceChildren(...H.semuaCheckin(S).map(x => h('tr', { class: x.minggu === w ? 'kini' : '' }, h('th', { scope: 'row' }, h('a', { href: '#/checkin/' + x.minggu }, x.minggu)), h('td', { style: { whiteSpace: 'nowrap' } }, H.tglPendek(x.mulai)), h('td', {}, x.status ? capStatus(x.status) : ''), [koma(x.jam), x.bullet, x.blitz, x.kuotaBlitz, x.partai, x.targetPartai, x.dianalisis, x.rating, x.targetRating, x.selisih === null ? '' : tanda(x.selisih)].map(v => h('td.n', {}, v ?? '')), h('td', { style: { minWidth: '180px' } }, x.catatan))));
   };
   gambar();
-  const isiC = (k, v) => { ubah(x => { x.cek[w] = { ...(x.cek[w] || {}), [k]: v }; }, false); gambar(); };
+  const isiC = (k, v) => { ubah(x => { const q = x.cek[w] = { ...(x.cek[w] || {}), [k]: v }; if (k === 'bullet' || k === 'blitz') delete q.asal; if (k === 'rating') delete q.asalRating; }, false); gambar(); };
   const angka = (k, label, maks) => h('.isian', {}, h('label', { for: 'c' + k }, label), h('input', { type: 'number', id: 'c' + k, min: 0, max: maks, inputmode: 'numeric', value: c0[k] ?? '', onchange: e => { const v = e.target.value.trim(), n = v === '' ? null : Math.max(0, Math.min(maks, Math.round(Number(v)) || 0)); e.target.value = n ?? ''; isiC(k, n); } }));
-  const dariLichess = e => { if (butuhNama()) return; if (H.mulaiMinggu(S, w) > kini) return kabar('Minggu ini belum mulai.'); denganTombol(e.target, 'Menghitung...', async () => { const r = await Lichess.minggu(S.atur.lichess, H.mulaiMinggu(S, w), H.akhirMinggu(S, w), S.atur.patokan), pakaiR = r.rating && w === mIni(); ubah(x => { const q = x.cek[w] = x.cek[w] || {}; q.bullet = r.bullet; q.blitz = r.blitz; if (pakaiR) q.rating = r.rating; }); kabar(`Terisi dari Lichess: ${r.bullet} bullet, ${r.blitz} blitz${pakaiR ? `, rating ${r.rating}${r.sementara ? ' (masih sementara)' : ''}` : ''}.`); }); };
+  const dariLichess = e => { if (H.mulaiMinggu(S, w) > kini) return kabar('Minggu ini belum mulai.'); perbarui(e.target, () => { const rt = H.ratingPatokan(S); if (!H.lichessMinggu(S, w)) return kabar('Minggu ini belum terbaca dari Lichess.'); pakaiLichess(w); if (w === mIni() && rt?.sementara) kabar(`Bullet dan blitz terisi. Rating ${rt.rating} belum dipakai karena masih sementara (${rt.partai} partai).`); }); };
   return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Check-in minggu ' + w), h('p', {}, R.catatanTab.checkin)), h('.geser', {}, h('a.tmb', { href: '#/checkin/' + Math.max(1, w - 1), 'aria-label': 'Minggu sebelumnya' }, '‹'), h('a.tmb', { href: '#/checkin/' + Math.min(26, w + 1), 'aria-label': 'Minggu berikutnya' }, '›'))),
-    h('section.lembar.cek', {}, h('div', {}, h('.tiga', {}, angka('bullet', 'Partai bullet', 999), angka('blitz', 'Partai blitz', 999), angka('rating', 'Rating Lichess', 3500)), h('.deret', { style: { margin: '14px 0 20px' } }, h('button.tmb', { type: 'button', onclick: dariLichess }, 'Hitung dari Lichess')),
+    h('section.lembar.cek', {}, h('div', {}, h('.tiga', {}, angka('bullet', 'Partai bullet', 999), angka('blitz', 'Partai blitz', 999), angka('rating', 'Rating Lichess', 3500)), h('.deret', { style: { margin: '14px 0 20px' } }, h('button.tmb', { type: 'button', onclick: dariLichess }, 'Hitung dari Lichess'), h('span.kecil.redup', {}, c0.asal === 'lichess' ? 'Bullet dan blitz terisi dari Lichess.' : '')),
       h('.isian', {}, h('label', { for: 'cc' }, 'Pemicu ingin main bullet / catatan'), h('textarea', { id: 'cc', rows: 3, value: c0.catatan, onchange: e => isiC('catatan', e.target.value.trim()) }))), panel),
     h('section.blok', {}, h('h2', {}, 'Semua minggu'), h('.geserx', { tabindex: 0, role: 'region', 'aria-label': 'Tabel check-in 26 minggu' }, h('table.padat.lengket.angka', {}, h('thead', {}, h('tr', {}, ['Minggu', 'Mulai', 'Status'].map(x => h('th', { scope: 'col' }, x)), ['Jam latihan', 'Partai bullet', 'Partai blitz', 'Kuota blitz', 'Partai serius', 'Target partai', 'Sudah dianalisis', 'Rating Lichess', 'Target rating', 'Selisih rating'].map(x => h('th.n', { scope: 'col' }, x)), h('th', { scope: 'col' }, 'Pemicu / catatan'))), tbody)))];
 };
@@ -397,7 +457,7 @@ HAL.cara = () => [h('.kepala', {}, h('h1', {}, R.caraPakai.judul.replace(' plann
   h('section', {}, h('h2', { style: { marginBottom: '14px' } }, 'Yang Anda isi'), tabel(['Kapan', 'Tab', 'Apa yang dilakukan'], R.caraPakai.isi.map(x => [x.kapan, h('a', { href: '#/' + TAB[x.tab] }, x.tab), x.apa]))),
   h('section.blok', {}, h('h2', {}, 'Arti Status di Check-in'), tabel(['Status', 'Artinya'], R.caraPakai.status.map(x => [capStatus(x.status), kaitkan(x.arti)]))),
   h('section.blok', {}, h('h2', {}, 'Kalau jadwal berantakan'), tabel(['Situasi', 'Yang dilakukan'], R.caraPakai.berantakan.map(x => [x.situasi, kaitkan(x.lakukan)]))),
-  h('section.blok', {}, h('h2', {}, 'Yang baru dibanding spreadsheet'), tabel(['Fitur', 'Gunanya'], [['Tempel PGN', 'Isian Log Partai terisi sendiri, partainya bisa diputar ulang, dan waktu pikir tiap langkah terlihat'], ['Periksa dengan mesin', 'Stockfish berjalan di perangkat Anda. Terbuka setelah Anda menulis momen kritis sendiri'], ['Hitung dari Lichess', 'Jumlah bullet, blitz, dan rating di Check-in diambil dari akun Anda'], ['Tahan 10 menit', 'Untuk saat ingin main bullet. Pemicunya otomatis masuk ke catatan Check-in'], ['Jam di langkah harian', 'Hitung mundur untuk langkah yang punya durasi, tetap jalan walau pindah halaman']]))];
+  h('section.blok', {}, h('h2', {}, 'Yang baru dibanding spreadsheet'), tabel(['Fitur', 'Gunanya'], [['Tempel PGN', 'Untuk partai di luar Lichess: isian Log Partai terisi sendiri, partainya bisa diputar ulang, dan waktu pikir tiap langkah terlihat'], ['Periksa dengan mesin', 'Stockfish berjalan di perangkat Anda. Terbuka setelah Anda menulis momen kritis sendiri'], ['Sambungan Lichess', 'Setiap aplikasi dibuka: bullet dan blitz masuk ke Check-in, partai rapid masuk ke Log Partai, dan jumlah puzzle terlihat di tugas harian'], ['Tahan 10 menit', 'Untuk saat ingin main bullet. Pemicunya otomatis masuk ke catatan Check-in'], ['Jam di langkah harian', 'Hitung mundur untuk langkah yang punya durasi, tetap jalan walau pindah halaman']]))];
 
 /* ---------- Jalur FIDE ---------- */
 HAL.fide = () => {
@@ -406,10 +466,19 @@ HAL.fide = () => {
   return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Jalur FIDE'), h('p', {}, 'Dari belum punya FIDE ID sampai rating pertama terbit.'))),
     h('section', {}, h('h2', { style: { marginBottom: '14px' } }, 'Langkah pendaftaran'), h('div', {}, H.langkahFide(S).map((l, i) => { const telat = !l.ok && l.batas < kini, set = o => ubah(x => { x.fide.langkah[i] = { ...(x.fide.langkah[i] || {}), ...o }; }, 'ok' in o);
       return h('.fide-l', { class: 'fide-l' + (telat ? ' telat' : '') + (l.ok ? ' ok' : '') }, h('button.centang', { type: 'button', role: 'checkbox', 'aria-checked': String(l.ok), 'aria-label': 'Selesai: ' + l.isi, 'data-fokus': 'f' + i, onclick: () => set({ ok: !l.ok }) }, h('i', {}, cek())), h('div', {}, h('.teks', {}, kaitkan(l.isi)), h('input', { type: 'text', 'aria-label': 'Catatan untuk langkah ini', placeholder: 'Catatan', value: l.catatan, onchange: e => set({ catatan: e.target.value.trim() }) })), h('.tgt', {}, l.ok ? 'Selesai' : (telat ? 'Lewat batas ' : 'Batas ') + H.tglPendek(l.batas))); }))),
+    cariFide(),
     h('section.blok', {}, h('h2', {}, 'Kalkulator rating FIDE pertama'), h('.kalk', {}, h('div', {}, inp('kp', 'Partai lawan pemain berating', 'partai', { min: 0, max: 99, step: 1 }), inp('kr', 'Rata-rata rating lawan', 'rata', { min: 1000, max: 2900, step: 1 }), inp('ks', 'Skor Anda', 'skor', { min: 0, max: 99, step: .5 })), jwb), h('p.redup', { style: { marginTop: '12px', maxWidth: '72ch' } }, R.fide.catatanKalkulator)),
     h('section.blok', {}, h('h2', {}, R.fide.judulTurnamen), tabel(['Turnamen', 'Tanggal', 'Catatan', 'Sumber'], R.fide.turnamen.map(t => [t.nama, t.tanggal, t.catatan, t.url ? h('a', luar(t.url), t.sumber) : t.sumber]))),
     h('section.blok', {}, h('h2', {}, 'Aturan yang berlaku'), tabel(['Hal', 'Isi', 'Sumber'], R.fide.aturan.map(t => [t.hal, h('span', {}, t.isi), t.url ? h('a', luar(t.url), t.sumber) : t.sumber])))];
 };
+
+function cariFide() {
+  const inp = h('input', { type: 'search', id: 'cf', placeholder: 'Nama belakang lalu nama depan', maxlength: 60 }), hasil = h('div', { role: 'status' });
+  return h('section.blok', {}, h('h2', {}, 'Cari nama di daftar FIDE'), h('p', {}, 'Untuk langkah pertama di atas. Daftarnya diambil dari Lichess, jadi pastikan sekali lagi di ', h('a', luar('https://ratings.fide.com/'), 'ratings.fide.com'), '.'), h('form.deret.sambung', { onsubmit: e => {
+    e.preventDefault(); const v = inp.value.trim(); if (v.length < 3) return kabar('Tulis minimal 3 huruf.');
+    denganTombol(e.submitter || e.target.querySelector('button'), 'Mencari...', async () => { const l = await Lichess.cariFide(v), id = l.filter(x => x.federation === 'INA').length; hasil.replaceChildren(l.length ? h('div', {}, h('p', { style: { margin: '14px 0 8px' } }, `${l.length} nama ditemukan, ${id} dari Indonesia (INA).`), tabel(['Nama', 'Federasi', 'Lahir', 'Standar', 'FIDE ID'], l.sort((a, b) => (b.federation === 'INA') - (a.federation === 'INA')).map(x => [x.name, x.federation, String(x.year || '-'), String(x.standard || '-'), h('a', luar('https://ratings.fide.com/profile/' + Number(x.id)), String(x.id))]))) : h('p.pesan', {}, `"${v}" tidak ada di daftar ini. Coba satu kata saja, atau urutan nama yang berbeda.`)); });
+  } }, h('label.tanya', { for: 'cf' }, 'Nama pemain'), inp, h('button.tmb.utama', {}, 'Cari nama')), hasil);
+}
 
 /* ---------- Data & cadangan ---------- */
 let pasangan = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); pasangan = e; if (location.hash === '#/data' && !document.getElementById('tempel')?.value) tampil(true); });
@@ -418,7 +487,7 @@ const cadangan = () => { const { __rev, ...d } = S; return JSON.stringify(d, nul
 function pulihkan(teks) {
   let x; try { x = H.rapikan(JSON.parse(teks)); } catch (e) { return kabar(e instanceof SyntaxError ? 'Isinya tidak lengkap atau bukan data cadangan. Salin ulang seluruhnya.' : e.message); }
   const lama = cadangan(), punya = sudahMulai() && (Object.keys(S.hari).length || S.log.length);
-  const jalan = () => { S = x; S.__rev = 1; simpan(); terapkanTema(); location.hash = '#/'; tampil(); kabar(`Data dipulihkan: ${Object.values(S.hari).filter(q => q.ok).length} hari selesai, ${S.log.length} partai.`, punya ? 'Batalkan' : null, () => { S = H.rapikan(JSON.parse(lama)); S.__rev = 1; simpan(); tampil(); }); };
+  const jalan = () => { S = x; S.__rev = 1; simpan(); terapkanTema(); location.hash = '#/'; tampil(); sinkronOtomatis(); kabar(`Data dipulihkan: ${Object.values(S.hari).filter(q => q.ok).length} hari selesai, ${S.log.length} partai.`, punya ? 'Batalkan' : null, () => { S = H.rapikan(JSON.parse(lama)); S.__rev = 1; simpan(); tampil(); }); };
   if (!punya) return jalan();
   const d = dialog('', h('.dlg', {}, h('h2', {}, 'Ganti data di perangkat ini?'), h('p', {}, `Data sekarang (${Object.values(S.hari).filter(q => q.ok).length} hari selesai, ${S.log.length} partai) akan diganti dengan cadangan (${Object.values(x.hari).filter(q => q.ok).length} hari selesai, ${x.log.length} partai).`), h('.deret', {}, h('button.tmb.utama', { type: 'button', onclick: () => { d.close(); jalan(); } }, 'Ganti data'), h('button.tmb', { type: 'button', onclick: () => d.close() }, 'Batal'))));
 }
@@ -426,10 +495,10 @@ const csv = b => '\ufeff' + b.map(r => r.map(x => { let t = String(x ?? ''); if 
 HAL.data = () => {
   const tempel = h('textarea', { id: 'tempel', rows: 4, spellcheck: 'false', placeholder: 'Tempel data yang disalin dari perangkat lain' }), berkas = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async e => { const f = e.target.files[0]; if (f) pulihkan(await f.text()); e.target.value = ''; } });
   const tema = [['ikut', 'Ikut perangkat'], ['terang', 'Terang'], ['gelap', 'Gelap']];
-  return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Data & cadangan'), h('p', {}, 'Catatan Anda hanya tersimpan di browser ini, tidak dikirim ke mana pun dan tidak ada di GitHub. HP dan laptop menyimpan data sendiri-sendiri, jadi pindahkan lewat halaman ini.'))),
+  return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Data & cadangan'), h('p', {}, 'Catatan Anda hanya tersimpan di browser ini, tidak dikirim ke mana pun dan tidak ada di GitHub. Data Lichess diambil langsung dari lichess.org. HP dan laptop menyimpan data sendiri-sendiri, jadi pindahkan lewat halaman ini.'))),
     h('.lembar', {}, h('h2', {}, 'Pindah perangkat dan cadangan'), h('.borang', { style: { marginTop: '16px' } }, h('div.l6', {}, h('h3', {}, 'Dari perangkat ini'), h('p.redup', { style: { margin: '4px 0 12px' } }, 'Simpan filenya di Google Drive, atau salin dan kirim ke WhatsApp Anda sendiri.'), h('.deret', {}, h('button.tmb.utama', { type: 'button', onclick: () => { unduh(`menuju-2200-${kini}.json`, cadangan(), 'application/json'); kabar('File cadangan diunduh.'); } }, 'Unduh cadangan'), h('button.tmb', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(cadangan()); kabar('Data disalin. Tempel di perangkat lain.'); } catch { kabar('Browser menolak menyalin. Pakai Unduh cadangan.'); } } }, 'Salin data'))),
       h('div.l6', {}, h('h3', {}, 'Ke perangkat ini'), h('p.redup', { style: { margin: '4px 0 12px' } }, 'Pilih file cadangan, atau tempel datanya.'), h('.isian', {}, h('label.tanya', { for: 'tempel' }, 'Data dari perangkat lain'), tempel), h('.deret', { style: { marginTop: '10px' } }, h('button.tmb', { type: 'button', onclick: () => tempel.value.trim() ? pulihkan(tempel.value) : kabar('Tempel datanya dulu.') }, 'Pulihkan dari teks'), h('button.tmb', { type: 'button', onclick: () => berkas.click() }, 'Pilih file'), berkas)))),
-    h('.lembar', { style: { marginTop: '6px' } }, h('h2', {}, 'Akun Lichess dan tampilan'), h('.borang', { style: { marginTop: '16px' } }, h('.isian.l6', {}, h('label', { for: 'lc' }, 'Nama pengguna Lichess'), h('input', { type: 'text', id: 'lc', value: S.atur.lichess, autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', maxlength: 120, onchange: e => { const v = e.target.value.trim().replace(/^.*lichess\.org\/@\//, '').replace(/^@/, '').replace(/[/?#].*$/, ''); if (v && !/^[\w-]{2,30}$/.test(v)) return kabar('Nama pengguna hanya huruf, angka, garis bawah, dan tanda hubung.'); e.target.value = v; ubah(x => { x.atur.lichess = v; }, false); kabar(v ? 'Nama pengguna disimpan.' : 'Nama pengguna dikosongkan.'); } }), h('small', {}, 'Untuk menghitung bullet, blitz, dan mengambil partai. Tanpa kata sandi.')),
+    h('.lembar', { style: { marginTop: '6px' } }, h('h2', {}, 'Akun Lichess dan tampilan'), h('.borang', { style: { marginTop: '16px' } }, h('.isian.l6', {}, h('span', {}, S.atur.lichess ? `Tersambung ke ${S.atur.lichess}` : 'Nama pengguna Lichess'), formLichess('lc'), h('small', {}, 'Hanya membaca data publik. Tanpa kata sandi, dan aplikasi ini tidak bisa mengubah apa pun di akun Anda.'), S.atur.lichess ? h('button.centang-teks', { type: 'button', role: 'checkbox', 'aria-checked': String(S.atur.otomatis !== false), 'data-fokus': 'ot', onclick: () => ubah(x => { x.atur.otomatis = x.atur.otomatis === false; }) }, h('span.centang', { 'aria-pressed': String(S.atur.otomatis !== false), style: { width: '30px' } }, h('i', {}, cek())), 'Perbarui otomatis saat aplikasi dibuka') : null),
       h('.isian.l6', {}, h('span', {}, 'Tema'), h('.pilihan', { role: 'group', 'aria-label': 'Tema', style: { justifySelf: 'start' } }, tema.map(([id, n]) => h('button', { type: 'button', 'aria-pressed': String(S.atur.tema === id), onclick: () => { ubah(x => { x.atur.tema = id; }, false); terapkanTema(); tampil(true); } }, n)))))),
     h('.lembar', { style: { marginTop: '6px' } }, h('h2', {}, 'Buka di Excel atau pasang di HP'), h('p.redup', { style: { margin: '8px 0 14px', maxWidth: '66ch' } }, 'File CSV bisa dibuka di Excel dan Google Sheets.'), h('.deret', {}, h('button.tmb', { type: 'button', onclick: () => unduh('log-partai.csv', csv([['Tanggal', 'Kontrol waktu', 'Warna', 'Rating lawan', 'Hasil', 'Penyebab utama', 'Momen kritis & pelajaran', 'Dianalisis', 'Pembukaan', 'Online / OTB', 'Tautan partai'], ...S.log.map(p => [p.tanggal, p.kontrol, p.warna, p.lawan, p.hasil, p.penyebab, p.momen, p.dianalisis, p.pembukaan, p.tempat, p.tautan])]), 'text/csv') }, 'Unduh Log Partai'),
       h('button.tmb', { type: 'button', onclick: () => unduh('harian.csv', csv([['Selesai', 'Tanggal', 'Hari', 'Yang dikerjakan', 'Menit', 'Selesai kalau', 'Hasil / catatan', 'Minggu', 'Partai'], ...R.hari.map(d => { const t = H.tglHari(S, d.n); return [S.hari[d.n]?.ok ? 'Ya' : '', t, H.namaHari(t), H.tugas(S, d.n), d.menit, d.selesaiKalau, S.hari[d.n]?.hasil, d.minggu, d.partai]; })]), 'text/csv') }, 'Unduh Harian'),
@@ -458,7 +527,7 @@ addEventListener('hashchange', () => { const dr = /^#\/hari|^#\/?$/, papanSaja =
 addEventListener('resize', () => { if (Math.abs(innerWidth - lebarKini) > 8) { lebarKini = innerWidth; gambarGrafik?.(); } });
 // Ganti hari: kalau aplikasi dibiarkan terbuka lewat tengah malam, pion pindah sendiri
 const cekHari = () => { const t = H.hariIni(); if (t !== kini) { kini = t; if (!sedangMengisi()) tampil(true); } };
-setInterval(cekHari, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) cekHari(); });
+setInterval(cekHari, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { cekHari(); sinkronOtomatis(); } });
 try { const p = Number(localStorage.getItem('menuju2200.pion')); if (p >= 1 && p <= 180) pionTerakhir = p; } catch {}
-terapkanTema(); tampil(); Jam.gambar();
+terapkanTema(); tampil(); Jam.gambar(); sinkronOtomatis();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

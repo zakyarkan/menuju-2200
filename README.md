@@ -8,6 +8,10 @@ Aplikasi web statis tanpa server. Buka `index.html` lewat GitHub Pages, lalu pas
 
 Centang, hasil, log partai, dan check-in tersimpan di browser masing-masing perangkat. Tidak ada catatan pribadi di repo ini. Pindah perangkat atau membuat cadangan: halaman **Data & cadangan**.
 
+## Sambungan Lichess
+
+Isi nama pengguna sekali di beranda atau halaman **Data & cadangan**. Setiap aplikasi dibuka (paling sering 10 menit sekali), aplikasi membaca [API publik Lichess](https://lichess.org/api): jumlah bullet dan blitz, partai rapid dan klasik beserta PGN, rating, serta puzzle dan latihan per hari. Tanpa kata sandi atau token, dan tidak bisa mengubah apa pun di akun. Angka yang diketik sendiri tidak ditimpa.
+
 ## Mengubah isi rencana
 
 | File | Isi |

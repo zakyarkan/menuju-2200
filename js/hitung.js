@@ -22,10 +22,11 @@ const Hitung = (() => {
   /* ---------- keadaan awal ---------- */
   const kosong = () => ({
     v: 1,
-    atur: { awal: null, target: R.bawaan.target, mulai: R.bawaan.mulai, patokan: R.bawaan.patokan, porsi: R.bawaan.porsi, lichess: '', tema: 'ikut' },
+    atur: { awal: null, target: R.bawaan.target, mulai: R.bawaan.mulai, patokan: R.bawaan.patokan, porsi: R.bawaan.porsi, lichess: '', otomatis: true, tema: 'ikut' },
     hari: {}, log: [], cek: {}, rencana: {}, materi: {},
     fide: { kalk: { ...R.fide.contoh }, langkah: {} },
-    godaan: []
+    godaan: [],
+    lichess: { sejak: null, terakhir: null, rating: null, kilat: {}, aktif: {} } // salinan data publik akun Lichess
   });
 
   /* ---------- minggu dan hari ---------- */
@@ -110,6 +111,36 @@ const Hitung = (() => {
   }
   const penyebab = s => R.penyebab.map(p => ({ ...p, jumlah: s.log.filter(l => l.penyebab === p.nama).length }));
 
+  /* ---------- data dari Lichess ---------- */
+  // Jumlah bullet dan blitz satu minggu menurut Lichess. null kalau minggunya belum terbaca.
+  function lichessMinggu(s, w) {
+    const a = mulaiMinggu(s, w), b = akhirMinggu(s, w), l = s.lichess;
+    if (!l.terakhir || !l.sejak || l.sejak > a || hariIni(new Date(l.terakhir)) < a) return null;
+    const o = { bullet: 0, blitz: 0 };
+    for (const [t, k] of Object.entries(l.kilat)) if (t >= a && t <= b) { o.bullet += k.bullet; o.blitz += k.blitz; }
+    return o;
+  }
+  // Lichess mencatat lebih banyak daripada yang Anda isi sendiri
+  function selisihLichess(s, w) {
+    const l = lichessMinggu(s, w), c = s.cek[w] || {};
+    return l && c.asal !== 'lichess' && (ada(c.bullet) || ada(c.blitz)) && (l.bullet > (c.bullet || 0) || l.blitz > (c.blitz || 0)) ? l : null;
+  }
+  // Isi kolom check-in dari Lichess. Angka yang Anda ketik sendiri tidak ditimpa, kecuali paksa.
+  function isiDariLichess(s, w, paksa) {
+    const l = lichessMinggu(s, w), c = s.cek[w] || {}; if (!l) return false;
+    if (paksa || c.asal === 'lichess' || (!ada(c.bullet) && !ada(c.blitz))) { s.cek[w] = { ...c, ...l, asal: 'lichess' }; return true; }
+    return false;
+  }
+  const ratingPatokan = s => s.lichess.rating?.[/klasik/i.test(s.atur.patokan) ? 'classical' : 'rapid'] || null;
+  // Hari dengan bullet, atau blitz padahal kuota minggu itu nol
+  const kebablasan = (s, t) => { const k = s.lichess.kilat[t]; return !!k && t >= s.atur.mulai && (k.bullet > 0 || (k.blitz > 0 && kuotaBlitz(s, mingguKe(s, t)) === 0)); };
+  // Berapa hari sejak terakhir kebablasan (atau sejak rencana mulai)
+  function hariBersih(s, t) {
+    if (!s.lichess.terakhir || t < s.atur.mulai) return null;
+    const x = Object.keys(s.lichess.kilat).filter(d => d <= t && kebablasan(s, d)).sort().pop();
+    return x ? keHari(t) - keHari(x) : keHari(t) - keHari(s.atur.mulai) + 1;
+  }
+
   /* ---------- kalkulator FIDE ---------- */
   function normsinv(p) { // Acklam, galat relatif < 1,2e-9
     if (p <= 0 || p >= 1) return NaN;
@@ -140,12 +171,13 @@ const Hitung = (() => {
     const s = { ...k, ...x, atur: { ...k.atur, ...x.atur }, fide: { kalk: { ...k.fide.kalk, ...(x.fide?.kalk || {}) }, langkah: x.fide?.langkah || {} } };
     for (const key of ['hari', 'cek', 'rencana', 'materi']) if (!s[key] || typeof s[key] !== 'object') s[key] = {};
     if (!Array.isArray(s.godaan)) s.godaan = [];
+    s.lichess = { ...k.lichess, ...(x.lichess && typeof x.lichess === 'object' ? x.lichess : {}) };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s.atur.mulai)) s.atur.mulai = k.atur.mulai;
     s.log = s.log.filter(p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.tanggal)).map((p, i) => ({ id: p.id || 'p' + i + p.tanggal, ...p }));
     delete s.__rev;
     return s;
   }
 
-  return { keHari, geser, wd, hariIni, namaHari, tglPanjang, tglPendek, HARI, kosong, jangkar, mulaiMinggu, akhirMinggu, mingguKe, tglHari, nomorHari, hariMinggu, materi, tugas, tautan, targetPartai, menitRencana, menitSelesai, targetRating, partaiMinggu, kuotaBlitz, checkin, semuaCheckin, skor, titikEvaluasi, penyebab, normsinv, kalkulatorFide, langkahFide, rapikan, ada };
+  return { keHari, geser, wd, hariIni, namaHari, tglPanjang, tglPendek, HARI, kosong, jangkar, mulaiMinggu, akhirMinggu, mingguKe, tglHari, nomorHari, hariMinggu, materi, tugas, tautan, targetPartai, menitRencana, menitSelesai, targetRating, partaiMinggu, kuotaBlitz, checkin, semuaCheckin, skor, titikEvaluasi, penyebab, normsinv, kalkulatorFide, langkahFide, rapikan, ada, lichessMinggu, selisihLichess, isiDariLichess, ratingPatokan, kebablasan, hariBersih };
 })();
 if (typeof module !== 'undefined') module.exports = { Hitung };

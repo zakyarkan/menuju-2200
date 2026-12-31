@@ -1,37 +1,55 @@
 // ============================================================
-//  LICHESS: mengambil jumlah partai, rating, dan PGN dari akun publik.
-//  Tidak butuh kata sandi atau token. Hanya berjalan saat tombolnya ditekan.
+//  LICHESS: membaca data publik akun lewat API resmi (https://lichess.org/api).
+//  Tanpa kata sandi, tanpa token, dan tidak bisa mengubah apa pun di akun Anda.
+//  Lichess meminta satu permintaan pada satu waktu, jadi semuanya berurutan.
 // ============================================================
 const Lichess = (() => {
   const PUSAT = 'https://lichess.org';
-  async function minta(jalur, terima) {
+  async function minta(jalur, terima = 'application/json') {
     let r;
     try { r = await fetch(PUSAT + jalur, { headers: { Accept: terima } }); }
     catch { throw new Error('Lichess tidak bisa dihubungi. Periksa internet, atau isi angkanya sendiri.'); }
-    if (r.status === 404) throw new Error('Nama pengguna itu tidak ada di Lichess. Periksa di Data & cadangan.');
+    if (r.status === 404) throw new Error('Nama pengguna itu tidak ada di Lichess.');
     if (r.status === 429) throw new Error('Lichess membatasi permintaan. Tunggu satu menit, lalu coba lagi.');
     if (!r.ok) throw new Error(`Lichess menjawab dengan kode ${r.status}. Coba lagi nanti.`);
     return r;
   }
   const ms = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+  const batal = g => ['aborted', 'noStart', 'created', 'started'].includes(g.status);
 
-  async function partai(nama, dari, sampai, jenis, denganPgn) {
-    const q = new URLSearchParams({ since: ms(dari), until: ms(Hitung.geser(sampai, 1)) - 1, perfType: jenis, max: 300, moves: denganPgn, pgnInJson: denganPgn, clocks: denganPgn, evals: denganPgn, opening: denganPgn });
+  async function partai(nama, sejak, jenis, pgn) {
+    const q = new URLSearchParams({ since: ms(sejak), perfType: jenis, moves: pgn, pgnInJson: pgn, clocks: pgn, evals: pgn, opening: pgn });
     const teks = await (await minta(`/api/games/user/${encodeURIComponent(nama)}?${q}`, 'application/x-ndjson')).text();
-    return teks.split('\n').filter(Boolean).map(b => JSON.parse(b)).filter(g => g.variant === 'standard' || !denganPgn);
+    return teks.split('\n').filter(Boolean).map(b => JSON.parse(b)).filter(g => !batal(g));
   }
-  // Angka untuk check-in satu minggu
-  async function minggu(nama, dari, sampai, patokan) {
-    const g = await partai(nama, dari, sampai, 'ultraBullet,bullet,blitz', false);
-    const u = await (await minta(`/api/user/${encodeURIComponent(nama)}`, 'application/json')).json();
-    const p = u.perfs?.[/klasik/i.test(patokan) ? 'classical' : 'rapid'];
-    return { bullet: g.filter(x => /bullet/i.test(x.speed)).length, blitz: g.filter(x => x.speed === 'blitz').length, rating: p?.games ? p.rating : null, sementara: !!p?.prov };
+
+  // Nama asli dan rating akun
+  async function akun(nama) {
+    const u = await (await minta(`/api/user/${encodeURIComponent(nama)}`)).json(), p = k => { const x = u.perfs?.[k]; return x && x.games ? { rating: x.rating, partai: x.games, sementara: !!x.prov } : null; };
+    if (u.disabled) throw new Error('Akun Lichess itu sudah ditutup.');
+    return { nama: u.username, rating: { rapid: p('rapid'), classical: p('classical'), blitz: p('blitz'), bullet: p('bullet'), puzzle: p('puzzle') } };
   }
-  // Partai rapid dan klasik yang belum ada di Log Partai
-  async function partaiBaru(nama, dari, sampai, log) {
-    const g = await partai(nama, dari, sampai, 'rapid,classical', true);
-    const punya = new Set(log.flatMap(p => [p.id, (p.tautan || '').match(/lichess\.org\/(?:game\/)?(\w{8})/)?.[1]]));
-    return g.filter(x => !punya.has(x.id) && x.pgn && x.status !== 'aborted' && x.status !== 'started' && x.status !== 'noStart').map(x => ({ id: x.id, pgn: x.pgn }));
+  // Jumlah bullet dan blitz per tanggal sejak tanggal tertentu
+  async function kilat(nama, sejak) {
+    const hari = {};
+    for (const g of await partai(nama, sejak, 'ultraBullet,bullet,blitz', false)) { const t = Hitung.hariIni(new Date(g.createdAt)), h = hari[t] = hari[t] || { bullet: 0, blitz: 0 }; g.speed === 'blitz' ? h.blitz++ : h.bullet++; }
+    return hari;
   }
-  return { minggu, partaiBaru };
+  // Partai rapid dan klasik lengkap dengan PGN
+  const serius = async (nama, sejak) => (await partai(nama, sejak, 'rapid,classical', true)).filter(g => g.pgn).map(g => ({ id: g.id, pgn: g.pgn }));
+  // Puzzle dan latihan per hari. Lichess memakai hari UTC dan hanya menyediakan sekitar satu minggu terakhir.
+  async function aktivitas(nama) {
+    const out = {};
+    for (const a of await (await minta(`/api/user/${encodeURIComponent(nama)}/activity`)).json()) {
+      const t = new Date(a.interval.start).toISOString().slice(0, 10), sk = a.puzzles?.score, o = {};
+      if (sk) o.puzzle = { benar: sk.win + (sk.draw || 0), salah: sk.loss, rating: sk.rp?.after ?? null };
+      if (a.practice?.length) o.latihan = a.practice.map(x => ({ nama: x.name, posisi: x.nbPositions }));
+      if (o.puzzle || o.latihan) out[t] = o;
+    }
+    return out;
+  }
+  // Daftar pemain FIDE yang disimpan Lichess
+  const cariFide = async nama => (await (await minta(`/api/fide/player?q=${encodeURIComponent(nama)}`)).json()).slice(0, 12);
+
+  return { akun, kilat, serius, aktivitas, cariFide };
 })();

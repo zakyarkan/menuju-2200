@@ -105,6 +105,8 @@ button { cursor: pointer; }
 .papan button.lewat::after { content: ''; position: absolute; inset: 40%; background: var(--petak2); }
 .papan button.ok { background: var(--isi1); }
 .papan button.ok.g { background: var(--isi2); }
+.papan button.jebol::before, .papan-kaki .kunci i.jebol::before { content: ''; position: absolute; top: 0; right: 0; width: 46%; height: 46%; background: #D3254B; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.papan-kaki .kunci i.jebol { position: relative; } .papan-kaki .kunci i.jebol::before { width: 100%; height: 100%; }
 .papan button.pilih { box-shadow: inset 0 0 0 2px var(--kain-teks); }
 .papan button:focus-visible { outline: 3px solid var(--kain-teks); outline-offset: -1px; z-index: 2; box-shadow: none; }
 .papan .luar { background: transparent; }
@@ -178,6 +180,11 @@ input::placeholder, textarea::placeholder { color: var(--tinta2); opacity: .85; 
 .lembar .ritual { grid-template-columns: 1fr 1fr; gap: 12px 26px; }
 .goda { background: var(--kesumba-muda); padding: 18px 20px; }
 .goda p { margin: 6px 0 12px; }
+
+.lichess .bersih { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-weight: 650; line-height: 1.25; } .lichess .besar { font-size: 64px; color: var(--nila); }
+.sebaris { border: 0; background: none; padding: 0; color: var(--taut); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.bukti { margin-top: 22px; } .bukti ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .bukti li { background: var(--daun-muda); color: var(--daun); padding: 4px 10px; font-weight: 600; font-size: 16px; } .bukti li.langgar { background: var(--kesumba-muda); color: var(--kesumba); }
+.sambung { width: 100%; } .sambung input { flex: 1 1 170px; width: auto; min-width: 0; max-width: 380px; }
 
 /* ---------- status ---------- */
 .cap-status { display: inline-block; font-weight: 750; padding: 2px 9px; font-size: 15px; background: var(--garis2); color: var(--tinta2); white-space: nowrap; }
