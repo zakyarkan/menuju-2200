@@ -8,14 +8,20 @@ document.body.append(kiat);
 
 /* ---------- penyimpanan ---------- */
 let S, simpanGagal = false;
-function muat() { try { const t = localStorage.getItem(KUNCI); S = t ? H.rapikan(JSON.parse(t)) : H.kosong(); } catch { S = H.kosong(); } S.__rev = 1; }
+let bayang = {}; // potret butir catatan terakhir, untuk mengetahui apa yang berubah
+function muat() { try { const t = localStorage.getItem(KUNCI); S = t ? H.rapikan(JSON.parse(t)) : H.kosong(); } catch { S = H.kosong(); } S.__rev = 1; bayang = Gabung.potret(S); for (const k of Object.keys(bayang)) S.waktu[k] = S.waktu[k] || 1; }
 let mintaTetap = false;
-function simpan() {
+// otomatis: perubahan hasil hitungan aplikasi (misalnya dari Lichess), bukan ketikan Anda
+function simpan(otomatis = false) { bayang = Gabung.catat(S, bayang, otomatis); tulis(); Awan.berubah(); }
+const simpanGabungan = () => { bayang = Gabung.potret(S); tulis(); }; // setelah menerima data dari perangkat lain
+function tulis() {
   S.__rev++;
   try { const { __rev, ...d } = S; localStorage.setItem(KUNCI, JSON.stringify(d)); simpanGagal = false; } catch { simpanGagal = true; kabar('Browser menolak menyimpan. Keluar dari mode penyamaran, lalu coba lagi.'); }
   if (!mintaTetap) { mintaTetap = true; navigator.storage?.persist?.().catch(() => {}); }
 }
-const ubah = (fn, gambar = true) => { fn(S); simpan(); if (gambar) tampil(true); };
+const ubah = (fn, gambar = true, otomatis = false) => { fn(S); simpan(otomatis); if (gambar) tampil(true); };
+// Mengganti seluruh catatan, misalnya saat memulihkan cadangan
+const gantiSemua = x => { x.waktu = { ...S.waktu }; S = x; S.__rev = 1; simpan(); };
 muat();
 addEventListener('storage', e => { if (e.key === KUNCI) { muat(); if (!sedangMengisi()) tampil(true); } });
 const sedangMengisi = () => /^#\/log\/(baru|.+\/ubah)/.test(location.hash) || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || !!document.querySelector('dialog[open]');
@@ -43,7 +49,7 @@ function kaitkan(teks) {
 }
 function menu(jalur) {
   const akt = jalur === 'hari' ? '' : jalur, li = ([id, nama]) => h('li', {}, h('a', { href: '#/' + id, 'aria-current': akt === id ? 'page' : null }, nama));
-  document.getElementById('sisi').replaceChildren(h('a.merek', { href: '#/' }, ikon('p-p'), 'Menuju 2200'), h('ul.bagian', {}, MENU.slice(0, 5).map(li)), h('ul.bagian', {}, MENU.slice(5).map(li)), h('button.tmb.merah.tahan', { type: 'button', onclick: bukaTahan }, 'Pengen main bullet?'));
+  document.getElementById('sisi').replaceChildren(h('a.merek', { href: '#/' }, ikon('p-p'), 'Menuju 2200'), h('ul.bagian', {}, MENU.slice(0, 5).map(li)), h('ul.bagian', {}, MENU.slice(5).map(li)), h('.sisi-bawah', {}, Awan.aktif ? h('a.awan', { href: '#/data', 'data-awan': '' }) : null, h('button.tmb.merah.tahan', { type: 'button', onclick: bukaTahan }, 'Pengen main bullet?')));
   const lain = MENU.slice(4).some(m => m[0] === akt);
   document.getElementById('bawah').replaceChildren(...MENU.slice(0, 4).map(([id, nama, b]) => h('a', { href: '#/' + id, 'aria-current': akt === id ? 'page' : null }, ikon((akt === id ? 'p-' : 'i-') + b), nama)), h('button', { type: 'button', 'aria-current': lain ? 'page' : null, onclick: bukaLain }, ikon((lain ? 'p-' : 'i-') + 'q'), 'Lainnya'));
 }
@@ -52,7 +58,7 @@ function dialog(kelas, ...c) {
   d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.showModal(); return d;
 }
 function bukaLain() {
-  const d = dialog('', h('.dlg', {}, h('h2', {}, 'Halaman lain'), h('ul', {}, MENU.slice(4).map(([id, nama]) => h('li', { style: { borderTop: '1px solid var(--garis2)' } }, h('a', { href: '#/' + id, style: { display: 'block', padding: '13px 0', fontWeight: 650, textDecoration: 'none' }, onclick: () => d.close() }, nama)))), h('button.tmb.merah', { type: 'button', onclick: () => { d.close(); bukaTahan(); } }, 'Pengen main bullet?'), h('button.tmb', { type: 'button', onclick: () => d.close() }, 'Tutup')));
+  const d = dialog('', h('.dlg', {}, h('h2', {}, 'Halaman lain'), h('ul', {}, MENU.slice(4).map(([id, nama]) => h('li', { style: { borderTop: '1px solid var(--garis2)' } }, h('a', { href: '#/' + id, style: { display: 'block', padding: '13px 0', fontWeight: 650, textDecoration: 'none' }, onclick: () => d.close() }, nama)))), Awan.aktif ? h('p.awan', { 'data-awan': '' }, Awan.teks()) : null, h('button.tmb.merah', { type: 'button', onclick: () => { d.close(); bukaTahan(); } }, 'Pengen main bullet?'), h('button.tmb', { type: 'button', onclick: () => d.close() }, 'Tutup')));
 }
 
 /* ---------- papan perjalanan 180 hari ---------- */
@@ -159,8 +165,8 @@ const ritual = () => h('ol.ritual', {}, R.rutinitas.map(r => h('li', {}, r)));
 function sambutan() {
   if (sudahMulai() && H.ada(S.atur.awal)) return null;
   const nil = h('input', { type: 'number', id: 'aw', min: 400, max: 3200, inputmode: 'numeric', placeholder: 'Misalnya 1500', style: { maxWidth: '200px' } });
-  return h('section.lembar', { style: { marginBottom: '20px' } }, h('h2', {}, 'Isi rating awal dulu'), h('p.redup', { style: { margin: '6px 0 14px', maxWidth: '60ch' } }, 'Semua target mingguan dihitung dari angka ini. Sudah punya data dari perangkat lain? Pulihkan saja, isinya langsung lengkap.'),
-    h('form.deret', { onsubmit: e => { e.preventDefault(); const v = Number(nil.value); if (v >= 400 && v <= 3200) ubah(x => { x.atur.awal = v; }); else kabar('Isi rating antara 400 dan 3200.'); } }, h('label', { for: 'aw' }, 'Rating rapid Lichess'), nil, h('button.tmb.utama', {}, 'Simpan'), h('a.tmb', { href: '#/data' }, 'Pulihkan data')));
+  return h('section.lembar', { style: { marginBottom: '20px' } }, h('h2', {}, 'Isi rating awal dulu'), h('p.redup', { style: { margin: '6px 0 14px', maxWidth: '60ch' } }, 'Semua target mingguan dihitung dari angka ini. Sudah punya data di perangkat lain? Masuk dengan Google, isinya langsung sama.'),
+    h('form.deret', { onsubmit: e => { e.preventDefault(); const v = Number(nil.value); if (v >= 400 && v <= 3200) ubah(x => { x.atur.awal = v; }); else kabar('Isi rating antara 400 dan 3200.'); } }, h('label', { for: 'aw' }, 'Rating rapid Lichess'), nil, h('button.tmb.utama', {}, 'Simpan'), tombolMasuk(''), h('a.tmb.tipis', { href: '#/data' }, 'Pulihkan dari file')));
 }
 
 /* ========== HALAMAN ========== */
@@ -256,7 +262,7 @@ function sinkron() {
         if (jalan) for (let w = 1; w <= mIni(); w++) H.isiDariLichess(x, w);
         const w = mIni(), rt = H.ratingPatokan(x), c = x.cek[w];
         if (jalan && c && rt && !rt.sementara && (!H.ada(c.rating) || c.asalRating === 'lichess')) { c.rating = rt.rating; c.asalRating = 'lichess'; }
-      }, false);
+      }, false, true);
       gagalSinkron = ''; return baru;
     } catch (e) { gagalSinkron = e.message; throw e; } finally { sedangSinkron = null; }
   })();
@@ -457,7 +463,7 @@ HAL.cara = () => [h('.kepala', {}, h('h1', {}, R.caraPakai.judul.replace(' plann
   h('section', {}, h('h2', { style: { marginBottom: '14px' } }, 'Yang Anda isi'), tabel(['Kapan', 'Tab', 'Apa yang dilakukan'], R.caraPakai.isi.map(x => [x.kapan, h('a', { href: '#/' + TAB[x.tab] }, x.tab), x.apa]))),
   h('section.blok', {}, h('h2', {}, 'Arti Status di Check-in'), tabel(['Status', 'Artinya'], R.caraPakai.status.map(x => [capStatus(x.status), kaitkan(x.arti)]))),
   h('section.blok', {}, h('h2', {}, 'Kalau jadwal berantakan'), tabel(['Situasi', 'Yang dilakukan'], R.caraPakai.berantakan.map(x => [x.situasi, kaitkan(x.lakukan)]))),
-  h('section.blok', {}, h('h2', {}, 'Yang baru dibanding spreadsheet'), tabel(['Fitur', 'Gunanya'], [['Tempel PGN', 'Untuk partai di luar Lichess: isian Log Partai terisi sendiri, partainya bisa diputar ulang, dan waktu pikir tiap langkah terlihat'], ['Periksa dengan mesin', 'Stockfish berjalan di perangkat Anda. Terbuka setelah Anda menulis momen kritis sendiri'], ['Sambungan Lichess', 'Setiap aplikasi dibuka: bullet dan blitz masuk ke Check-in, partai rapid masuk ke Log Partai, dan jumlah puzzle terlihat di tugas harian'], ['Tahan 10 menit', 'Untuk saat ingin main bullet. Pemicunya otomatis masuk ke catatan Check-in'], ['Jam di langkah harian', 'Hitung mundur untuk langkah yang punya durasi, tetap jalan walau pindah halaman']]))];
+  h('section.blok', {}, h('h2', {}, 'Yang baru dibanding spreadsheet'), tabel(['Fitur', 'Gunanya'], [['Sinkron HP dan laptop', 'Masuk dengan akun Google yang sama di kedua perangkat, lewat halaman Data & cadangan'], ['Tempel PGN', 'Untuk partai di luar Lichess: isian Log Partai terisi sendiri, partainya bisa diputar ulang, dan waktu pikir tiap langkah terlihat'], ['Periksa dengan mesin', 'Stockfish berjalan di perangkat Anda. Terbuka setelah Anda menulis momen kritis sendiri'], ['Sambungan Lichess', 'Setiap aplikasi dibuka: bullet dan blitz masuk ke Check-in, partai rapid masuk ke Log Partai, dan jumlah puzzle terlihat di tugas harian'], ['Tahan 10 menit', 'Untuk saat ingin main bullet. Pemicunya otomatis masuk ke catatan Check-in'], ['Jam di langkah harian', 'Hitung mundur untuk langkah yang punya durasi, tetap jalan walau pindah halaman']]))];
 
 /* ---------- Jalur FIDE ---------- */
 HAL.fide = () => {
@@ -487,16 +493,27 @@ const cadangan = () => { const { __rev, ...d } = S; return JSON.stringify(d, nul
 function pulihkan(teks) {
   let x; try { x = H.rapikan(JSON.parse(teks)); } catch (e) { return kabar(e instanceof SyntaxError ? 'Isinya tidak lengkap atau bukan data cadangan. Salin ulang seluruhnya.' : e.message); }
   const lama = cadangan(), punya = sudahMulai() && (Object.keys(S.hari).length || S.log.length);
-  const jalan = () => { S = x; S.__rev = 1; simpan(); terapkanTema(); location.hash = '#/'; tampil(); sinkronOtomatis(); kabar(`Data dipulihkan: ${Object.values(S.hari).filter(q => q.ok).length} hari selesai, ${S.log.length} partai.`, punya ? 'Batalkan' : null, () => { S = H.rapikan(JSON.parse(lama)); S.__rev = 1; simpan(); tampil(); }); };
+  const jalan = () => { gantiSemua(x); terapkanTema(); location.hash = '#/'; tampil(); sinkronOtomatis(); kabar(`Data dipulihkan: ${Object.values(S.hari).filter(q => q.ok).length} hari selesai, ${S.log.length} partai.`, punya ? 'Batalkan' : null, () => { gantiSemua(H.rapikan(JSON.parse(lama))); tampil(); }); };
   if (!punya) return jalan();
-  const d = dialog('', h('.dlg', {}, h('h2', {}, 'Ganti data di perangkat ini?'), h('p', {}, `Data sekarang (${Object.values(S.hari).filter(q => q.ok).length} hari selesai, ${S.log.length} partai) akan diganti dengan cadangan (${Object.values(x.hari).filter(q => q.ok).length} hari selesai, ${x.log.length} partai).`), h('.deret', {}, h('button.tmb.utama', { type: 'button', onclick: () => { d.close(); jalan(); } }, 'Ganti data'), h('button.tmb', { type: 'button', onclick: () => d.close() }, 'Batal'))));
+  const d = dialog('', h('.dlg', {}, h('h2', {}, 'Ganti data di perangkat ini?'), h('p', {}, `Data sekarang (${Object.values(S.hari).filter(q => q.ok).length} hari selesai, ${S.log.length} partai) akan diganti dengan cadangan (${Object.values(x.hari).filter(q => q.ok).length} hari selesai, ${x.log.length} partai).`, Awan.aktif ? ' Perangkat lain yang tersinkron ikut berubah.' : ''), h('.deret', {}, h('button.tmb.utama', { type: 'button', onclick: () => { d.close(); jalan(); } }, 'Ganti data'), h('button.tmb', { type: 'button', onclick: () => d.close() }, 'Batal'))));
 }
 const csv = b => '\ufeff' + b.map(r => r.map(x => { let t = String(x ?? ''); if (/^[=+\-@\t]/.test(t) && !/^-?\d+([.,]\d+)?$/.test(t)) t = "'" + t; return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(';')).join('\r\n');
+// Tombol login. SDK dimuat lebih dulu supaya jendela Google tidak diblokir browser HP.
+function tombolMasuk(kelas = '.utama') {
+  if (Awan.aktif) return null; if (navigator.onLine) Awan.siapkan();
+  return h('button.tmb' + kelas, { type: 'button', onclick: e => denganTombol(e.target, 'Membuka Google...', async () => { if (!await Awan.masuk()) return; tampil(); sinkronOtomatis(); kabar(`Tersinkron dengan ${Awan.email}. Lakukan hal yang sama di perangkat lain.`); }) }, 'Masuk dengan Google');
+}
+function bagianAwan() {
+  return h('.lembar', {}, h('h2', {}, 'Sinkron HP dan laptop'), Awan.aktif
+    ? [h('p', { style: { margin: '10px 0 2px' } }, 'Masuk sebagai ', h('b', {}, Awan.email), '.'), h('p.awan', { 'data-awan': '', role: 'status' }), h('.deret', { style: { marginTop: '14px' } }, h('button.tmb', { type: 'button', onclick: e => denganTombol(e.target, 'Menyelaraskan...', async () => { await Awan.selaraskan(); if (Awan.galat) throw new Error(Awan.galat); kabar('Semua perangkat sudah sama.'); }) }, 'Selaraskan sekarang'), /Login Google/.test(Awan.galat) ? h('button.tmb.utama', { type: 'button', onclick: e => denganTombol(e.target, 'Membuka Google...', async () => { if (await Awan.masuk()) tampil(true); }) }, 'Masuk lagi') : null, h('button.tmb.tipis', { type: 'button', onclick: () => { Awan.keluar(); tampil(true); kabar('Sinkron dimatikan di perangkat ini. Catatannya tetap ada di sini.'); } }, 'Matikan di perangkat ini'))]
+    : [h('p', { style: { margin: '10px 0 14px', maxWidth: '66ch' } }, 'Masuk dengan akun Google yang sama di HP dan laptop. Yang Anda centang di HP muncul juga di laptop, dan sebaliknya. Tanpa internet aplikasi tetap jalan, perubahannya menyusul.'), tombolMasuk()]);
+}
 HAL.data = () => {
   const tempel = h('textarea', { id: 'tempel', rows: 4, spellcheck: 'false', placeholder: 'Tempel data yang disalin dari perangkat lain' }), berkas = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async e => { const f = e.target.files[0]; if (f) pulihkan(await f.text()); e.target.value = ''; } });
   const tema = [['ikut', 'Ikut perangkat'], ['terang', 'Terang'], ['gelap', 'Gelap']];
-  return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Data & cadangan'), h('p', {}, 'Catatan Anda hanya tersimpan di browser ini, tidak dikirim ke mana pun dan tidak ada di GitHub. Data Lichess diambil langsung dari lichess.org. HP dan laptop menyimpan data sendiri-sendiri, jadi pindahkan lewat halaman ini.'))),
-    h('.lembar', {}, h('h2', {}, 'Pindah perangkat dan cadangan'), h('.borang', { style: { marginTop: '16px' } }, h('div.l6', {}, h('h3', {}, 'Dari perangkat ini'), h('p.redup', { style: { margin: '4px 0 12px' } }, 'Simpan filenya di Google Drive, atau salin dan kirim ke WhatsApp Anda sendiri.'), h('.deret', {}, h('button.tmb.utama', { type: 'button', onclick: () => { unduh(`menuju-2200-${kini}.json`, cadangan(), 'application/json'); kabar('File cadangan diunduh.'); } }, 'Unduh cadangan'), h('button.tmb', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(cadangan()); kabar('Data disalin. Tempel di perangkat lain.'); } catch { kabar('Browser menolak menyalin. Pakai Unduh cadangan.'); } } }, 'Salin data'))),
+  return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Data & cadangan'), h('p', {}, Awan.aktif ? 'Catatan tersimpan di perangkat ini dan di server Firebase Anda, tidak di GitHub.' : 'Catatan Anda hanya tersimpan di browser ini, tidak di GitHub. Nyalakan sinkron supaya HP dan laptop isinya sama.'))),
+    bagianAwan(),
+    h('.lembar', { style: { marginTop: '6px' } }, h('h2', {}, 'Cadangan'), h('.borang', { style: { marginTop: '16px' } }, h('div.l6', {}, h('h3', {}, 'Dari perangkat ini'), h('p.redup', { style: { margin: '4px 0 12px' } }, 'Simpan filenya di Google Drive, atau salin dan kirim ke WhatsApp Anda sendiri.'), h('.deret', {}, h('button.tmb.utama', { type: 'button', onclick: () => { unduh(`menuju-2200-${kini}.json`, cadangan(), 'application/json'); kabar('File cadangan diunduh.'); } }, 'Unduh cadangan'), h('button.tmb', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(cadangan()); kabar('Data disalin. Tempel di perangkat lain.'); } catch { kabar('Browser menolak menyalin. Pakai Unduh cadangan.'); } } }, 'Salin data'))),
       h('div.l6', {}, h('h3', {}, 'Ke perangkat ini'), h('p.redup', { style: { margin: '4px 0 12px' } }, 'Pilih file cadangan, atau tempel datanya.'), h('.isian', {}, h('label.tanya', { for: 'tempel' }, 'Data dari perangkat lain'), tempel), h('.deret', { style: { marginTop: '10px' } }, h('button.tmb', { type: 'button', onclick: () => tempel.value.trim() ? pulihkan(tempel.value) : kabar('Tempel datanya dulu.') }, 'Pulihkan dari teks'), h('button.tmb', { type: 'button', onclick: () => berkas.click() }, 'Pilih file'), berkas)))),
     h('.lembar', { style: { marginTop: '6px' } }, h('h2', {}, 'Akun Lichess dan tampilan'), h('.borang', { style: { marginTop: '16px' } }, h('.isian.l6', {}, h('span', {}, S.atur.lichess ? `Tersambung ke ${S.atur.lichess}` : 'Nama pengguna Lichess'), formLichess('lc'), h('small', {}, 'Hanya membaca data publik. Tanpa kata sandi, dan aplikasi ini tidak bisa mengubah apa pun di akun Anda.'), S.atur.lichess ? h('button.centang-teks', { type: 'button', role: 'checkbox', 'aria-checked': String(S.atur.otomatis !== false), 'data-fokus': 'ot', onclick: () => ubah(x => { x.atur.otomatis = x.atur.otomatis === false; }) }, h('span.centang', { 'aria-pressed': String(S.atur.otomatis !== false), style: { width: '30px' } }, h('i', {}, cek())), 'Perbarui otomatis saat aplikasi dibuka') : null),
       h('.isian.l6', {}, h('span', {}, 'Tema'), h('.pilihan', { role: 'group', 'aria-label': 'Tema', style: { justifySelf: 'start' } }, tema.map(([id, n]) => h('button', { type: 'button', 'aria-pressed': String(S.atur.tema === id), onclick: () => { ubah(x => { x.atur.tema = id; }, false); terapkanTema(); tampil(true); } }, n)))))),
@@ -504,7 +521,7 @@ HAL.data = () => {
       h('button.tmb', { type: 'button', onclick: () => unduh('harian.csv', csv([['Selesai', 'Tanggal', 'Hari', 'Yang dikerjakan', 'Menit', 'Selesai kalau', 'Hasil / catatan', 'Minggu', 'Partai'], ...R.hari.map(d => { const t = H.tglHari(S, d.n); return [S.hari[d.n]?.ok ? 'Ya' : '', t, H.namaHari(t), H.tugas(S, d.n), d.menit, d.selesaiKalau, S.hari[d.n]?.hasil, d.minggu, d.partai]; })]), 'text/csv') }, 'Unduh Harian'),
       h('button.tmb', { type: 'button', onclick: () => unduh('check-in.csv', csv([['Minggu', 'Mulai', 'Jam latihan', 'Partai bullet', 'Partai blitz', 'Rating Lichess', 'Status', 'Kuota blitz', 'Target partai', 'Partai serius', 'Sudah dianalisis', 'Target rating', 'Selisih rating', 'Pemicu / catatan'], ...H.semuaCheckin(S).map(c => [c.minggu, c.mulai, koma(c.jam), c.bullet, c.blitz, c.rating, c.status, c.kuotaBlitz, c.targetPartai, c.partai, c.dianalisis, c.targetRating, c.selisih, c.catatan])]), 'text/csv') }, 'Unduh Check-in'),
       pasangan ? h('button.tmb.kunyit', { type: 'button', onclick: async () => { pasangan.prompt(); await pasangan.userChoice; pasangan = null; tampil(true); } }, 'Pasang sebagai aplikasi') : null), !pasangan && !matchMedia('(display-mode: standalone)').matches ? h('p.redup', { style: { marginTop: '14px' } }, 'Untuk memasang di HP: buka menu Chrome (titik tiga), lalu pilih Tambahkan ke layar utama.') : null),
-    h('section.blok', {}, h('button.tmb.merah', { type: 'button', onclick: () => { const d = dialog('', h('.dlg', {}, h('h2', {}, 'Hapus semua catatan?'), h('p', {}, 'Semua centang, partai, dan check-in di browser ini hilang. Unduh cadangan dulu kalau ragu.'), h('.deret', {}, h('button.tmb.merah', { type: 'button', onclick: () => { d.close(); const lama = cadangan(); localStorage.removeItem(KUNCI); S = H.kosong(); S.__rev = 1; location.hash = '#/'; tampil(); kabar('Semua catatan dihapus.', 'Kembalikan', () => { S = H.rapikan(JSON.parse(lama)); S.__rev = 1; simpan(); tampil(); }); } }, 'Hapus catatan'), h('button.tmb', { type: 'button', onclick: () => d.close() }, 'Batal')))); } }, 'Hapus semua catatan'))];
+    h('section.blok', {}, h('button.tmb.merah', { type: 'button', onclick: () => { const d = dialog('', h('.dlg', {}, h('h2', {}, 'Hapus semua catatan?'), h('p', {}, Awan.aktif ? 'Semua centang, partai, dan check-in di perangkat ini hilang, dan perangkat ini keluar dari sinkron. Catatan di perangkat lain dan di server tetap ada.' : 'Semua centang, partai, dan check-in di browser ini hilang. Unduh cadangan dulu kalau ragu.'), h('.deret', {}, h('button.tmb.merah', { type: 'button', onclick: () => { d.close(); const lama = cadangan(); Awan.keluar(); localStorage.removeItem(KUNCI); S = H.kosong(); S.__rev = 1; bayang = Gabung.potret(S); location.hash = '#/'; tampil(); kabar('Semua catatan dihapus.', 'Kembalikan', () => { S = H.rapikan(JSON.parse(lama)); S.__rev = 1; bayang = Gabung.potret(S); tulis(); tampil(); }); } }, 'Hapus catatan'), h('button.tmb', { type: 'button', onclick: () => d.close() }, 'Batal')))); } }, 'Hapus semua catatan'))];
 };
 
 /* ---------- penggerak ---------- */
@@ -520,7 +537,7 @@ function tampil(tetap) {
   document.title = (MENU.find(m => m[0] === (id === 'hari' ? '' : id))?.[1] || 'Hari ini') + ' | Menuju 2200';
   buka.forEach(x => document.querySelector(`[aria-controls="${x}"]`)?.click());
   if (tetap) { scrollTo(0, y); if (fk) utama.querySelector(`[data-fokus="${fk}"]`)?.focus({ preventScroll: true }); } else if (jalurKini !== null) { scrollTo(0, 0); utama.focus({ preventScroll: true }); }
-  jalurKini = location.hash;
+  jalurKini = location.hash; Awan.gambar();
 }
 addEventListener('hashchange', () => { const dr = /^#\/hari|^#\/?$/, papanSaja = dr.test(jalurKini || '#/') && dr.test(location.hash || '#/'); tampil(papanSaja); });
 // Saat layar diputar hanya grafik yang digambar ulang. Isian yang belum disimpan tidak boleh hilang.
@@ -529,5 +546,6 @@ addEventListener('resize', () => { if (Math.abs(innerWidth - lebarKini) > 8) { l
 const cekHari = () => { const t = H.hariIni(); if (t !== kini) { kini = t; if (!sedangMengisi()) tampil(true); } };
 setInterval(cekHari, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { cekHari(); sinkronOtomatis(); } });
 try { const p = Number(localStorage.getItem('menuju2200.pion')); if (p >= 1 && p <= 180) pionTerakhir = p; } catch {}
-terapkanTema(); tampil(); Jam.gambar(); sinkronOtomatis();
+terapkanTema(); tampil(); Jam.gambar();
+(Awan.aktif && navigator.onLine ? Awan.selaraskan() : Promise.resolve()).then(sinkronOtomatis); // catatan perangkat lain dulu, baru Lichess
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

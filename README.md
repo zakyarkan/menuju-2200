@@ -6,7 +6,9 @@ Aplikasi web statis tanpa server. Buka `index.html` lewat GitHub Pages, lalu pas
 
 ## Data
 
-Centang, hasil, log partai, dan check-in tersimpan di browser masing-masing perangkat. Tidak ada catatan pribadi di repo ini. Pindah perangkat atau membuat cadangan: halaman **Data & cadangan**.
+Centang, hasil, log partai, dan check-in tersimpan di browser. Tidak ada catatan pribadi di repo ini. Cadangan: halaman **Data & cadangan**.
+
+Sinkron antar perangkat (pilihan) memakai Firebase, project `kasir-usaha-92940`, koleksi `catur`. Masuk dengan akun Google yang sama di setiap perangkat. Kalau hal yang sama diubah di dua perangkat, yang terakhir diubah yang dipakai. Aturan Firestore harus mengizinkan koleksi `catur` hanya untuk pemiliknya.
 
 ## Sambungan Lichess
 
@@ -19,6 +21,8 @@ Isi nama pengguna sekali di beranda atau halaman **Data & cadangan**. Setiap apl
 | `js/data-rencana.js` | 180 tugas harian, 26 minggu, materi, aturan, jalur FIDE |
 | `js/hitung.js` | Semua rumus: status check-in, target rating, kalkulator FIDE |
 | `js/partai.js` | Pembaca PGN, waktu pikir, pemeriksaan Stockfish |
+| `js/gabung.js` | Menggabungkan catatan dua perangkat |
+| `js/awan.js` | Login Google dan sinkron Firebase |
 | `js/lichess.js` | Mengambil jumlah partai dan rating dari API publik Lichess |
 | `js/app.js` | Halaman-halaman |
 | `css/gaya.css` | Tampilan |
@@ -28,6 +32,7 @@ Setiap kali mengubah file, naikkan `VERSI` di `sw.js` supaya HP mengambil versi 
 ## Lisensi pihak ketiga
 
 - Stockfish.js 10.0.2 (`vendor/stockfish.js`, `vendor/stockfish.wasm`): GPL-3.0. Kode sumber: https://github.com/nmrugg/stockfish.js
+- Firebase JS SDK 13.5.1 (`vendor/firebase-lite.js`): Apache-2.0, Google LLC. https://github.com/firebase/firebase-js-sdk
 - chess.js 1.4.0 (`vendor/chess.min.js`): BSD-2-Clause, Jeff Hlywa. https://github.com/jhlywa/chess.js
 - Buah catur (`vendor/buah.js`): Cburnett dan Rfc1394 (Wikimedia Commons), CC BY-SA 3.0, versi cm-chessboard oleh shaack.
 - Sofia Sans dan Sofia Sans Extra Condensed (`fonts/`): SIL Open Font License 1.1, Lettersoup.

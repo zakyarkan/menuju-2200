@@ -26,6 +26,7 @@ const Hitung = (() => {
     hari: {}, log: [], cek: {}, rencana: {}, materi: {},
     fide: { kalk: { ...R.fide.contoh }, langkah: {} },
     godaan: [],
+    waktu: {}, // kapan tiap butir terakhir diubah, dipakai gabung.js
     lichess: { sejak: null, terakhir: null, rating: null, kilat: {}, aktif: {} } // salinan data publik akun Lichess
   });
 
@@ -169,7 +170,7 @@ const Hitung = (() => {
     if (!x || typeof x !== 'object' || !x.atur || !Array.isArray(x.log)) throw new Error('Ini bukan data cadangan Menuju 2200.');
     const k = kosong();
     const s = { ...k, ...x, atur: { ...k.atur, ...x.atur }, fide: { kalk: { ...k.fide.kalk, ...(x.fide?.kalk || {}) }, langkah: x.fide?.langkah || {} } };
-    for (const key of ['hari', 'cek', 'rencana', 'materi']) if (!s[key] || typeof s[key] !== 'object') s[key] = {};
+    for (const key of ['hari', 'cek', 'rencana', 'materi', 'waktu']) if (!s[key] || typeof s[key] !== 'object') s[key] = {};
     if (!Array.isArray(s.godaan)) s.godaan = [];
     s.lichess = { ...k.lichess, ...(x.lichess && typeof x.lichess === 'object' ? x.lichess : {}) };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s.atur.mulai)) s.atur.mulai = k.atur.mulai;

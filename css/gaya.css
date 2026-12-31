@@ -60,7 +60,8 @@ button { cursor: pointer; }
 #sisi li a[aria-current] { color: var(--tinta); font-weight: 750; }
 #sisi li a[aria-current]::before { background: var(--kunyit); }
 #sisi .bagian + .bagian { border-top: 1px solid var(--garis); padding-top: 16px; }
-#sisi .tahan { margin: auto 18px 0 0; padding-inline: 8px; white-space: nowrap; font-size: 16px; }
+#sisi .sisi-bawah { margin: auto 18px 0 0; display: grid; gap: 12px; } #sisi .tahan { padding-inline: 8px; white-space: nowrap; font-size: 16px; }
+.awan { font-size: 15px; line-height: 1.35; color: var(--tinta2); text-decoration: none; } a.awan:hover { text-decoration: underline; } .awan.galat { color: var(--awas); }
 #utama { padding: 26px clamp(18px, 3.2vw, 44px) 72px; max-width: 1220px; width: 100%; }
 #utama:focus { outline: none; box-shadow: none; }
 #bawah { display: none; }
