@@ -250,14 +250,14 @@ function sinkron() {
   const nama = S.atur.lichess;
   return sedangSinkron = (async () => {
     try {
-      const l = S.lichess, mulai = S.atur.mulai, ulang = !l.terakhir || !l.sejak || l.sejak > mulai, senin = l.terakhir ? H.mulaiMinggu(S, H.mingguKe(S, H.hariIni(new Date(l.terakhir)))) : mulai, sejak = ulang ? mulai : senin;
+      const l = S.lichess, mulai = S.atur.mulai, ulang = !l.terakhir || !l.sejak || l.sejak > mulai || !l.riwayat, senin = l.terakhir ? H.mulaiMinggu(S, H.mingguKe(S, H.hariIni(new Date(l.terakhir)))) : mulai, sejak = ulang ? mulai : senin;
       const akun = await Lichess.akun(nama), jalan = kini >= mulai, kilat = jalan ? await Lichess.kilat(nama, sejak) : {}, serius = jalan ? await Lichess.serius(nama, sejak) : [], aktif = await Lichess.aktivitas(nama);
       if (S.atur.lichess !== nama) return 0;
       let baru = 0;
       ubah(x => {
         const q = x.lichess, punya = new Set([...x.log.map(idLichess), ...(q.abaikan || [])]);
         for (const d of Object.keys(q.kilat)) if (d >= sejak) delete q.kilat[d];
-        Object.assign(q.kilat, kilat); Object.assign(q.aktif, aktif); q.rating = akun.rating; q.sejak = ulang ? mulai : q.sejak; q.terakhir = new Date().toISOString();
+        Object.assign(q.kilat, kilat); Object.assign(q.aktif, aktif); q.rating = akun.rating; q.sejak = ulang ? mulai : q.sejak; q.riwayat = ulang ? {} : q.riwayat; for (const g of serius) if (g.rating) q.riwayat[g.id] = g.rating; q.terakhir = new Date().toISOString();
         for (const g of serius) if (!punya.has(g.id)) { let i; try { i = Partai.isian(g.pgn, nama); } catch { continue; } baru++; x.log.push({ id: g.id, tanggal: i.tanggal || kini, kontrol: i.kontrol || 'Lainnya', warna: i.warna, lawan: i.lawan, hasil: i.hasil, penyebab: '', momen: '', dianalisis: 'Belum', pembukaan: i.pembukaan, tempat: 'Online', tautan: 'https://lichess.org/' + g.id, pgn: g.pgn }); }
         if (jalan) for (let w = 1; w <= mIni(); w++) H.isiDariLichess(x, w);
         const w = mIni(), rt = H.ratingPatokan(x), c = x.cek[w];
@@ -270,7 +270,7 @@ function sinkron() {
 // Halaman yang aman digambar ulang tanpa menghapus isian yang belum disimpan
 const segarkan = () => { if (!sedangMengisi() && !/^#\/(log\/.|data|fide|materi)/.test(location.hash)) tampil(true); };
 function sinkronOtomatis() {
-  if (!S.atur.lichess || S.atur.otomatis === false || !navigator.onLine || (S.lichess.terakhir && Date.now() - new Date(S.lichess.terakhir) < 6e5)) return;
+  if (!S.atur.lichess || S.atur.otomatis === false || !navigator.onLine || (S.lichess.terakhir && S.lichess.riwayat && Date.now() - new Date(S.lichess.terakhir) < 6e5)) return;
   sinkron().then(n => { segarkan(); if (n) kabar(`${n} partai rapid baru masuk ke Log Partai. Tulis momen kritisnya dulu, baru buka mesin.`, 'Buka log', () => { location.hash = '#/log'; }); }).catch(segarkan);
 }
 const perbarui = (btn, lalu) => { if (butuhNama()) return; denganTombol(btn, 'Mengambil...', async () => { const n = await sinkron(); lalu ? lalu(n) : (tampil(true), kabar(n ? `${n} partai baru masuk ke Log Partai.` : 'Sudah yang terbaru.')); }); };
@@ -290,9 +290,10 @@ function buktiHari(t) {
 }
 function panelLichess() {
   if (!S.atur.lichess) return h('section', {}, h('h3', {}, 'Sambungkan Lichess'), h('p.redup', { style: { margin: '4px 0 10px' } }, 'Bullet, blitz, puzzle, dan partai rapid terisi sendiri. Tanpa kata sandi.'), formLichess('lcd'));
-  const b = H.hariBersih(S, kini), nol = !H.kuotaBlitz(S, mIni()), q = S.lichess, jam = q.terakhir && new Date(q.terakhir), rt = H.ratingPatokan(S);
+  const b = H.hariBersih(S, kini), nol = !H.kuotaBlitz(S, mIni()), q = S.lichess, jam = q.terakhir && new Date(q.terakhir), rt = H.ratingPatokan(S), akhirR = H.riwayatRating(S, /klasik/i.test(S.atur.patokan) ? 'classical' : 'rapid').pop();
   return h('section.lichess', {}, b !== null ? h('p.bersih', {}, h('span.besar', {}, b), h('span', {}, b === 0 ? (nol ? 'Hari ini sudah main bullet atau blitz' : 'Hari ini sudah main bullet') : nol ? 'hari tanpa bullet dan blitz' : 'hari tanpa bullet')) : null,
-    rt ? h('p', {}, `Rating ${/klasik/i.test(S.atur.patokan) ? 'klasik' : 'rapid'} ${rt.rating}`, rt.sementara ? `, masih sementara (${rt.partai} partai). Belum dipakai untuk check-in.` : '.') : null,
+    rt ? h('p', {}, `Rating ${/klasik/i.test(S.atur.patokan) ? 'klasik' : 'rapid'} ${rt.rating}`, akhirR ? `, ${akhirR.selisih === 0 ? 'tidak berubah' : `${akhirR.selisih > 0 ? 'naik' : 'turun'} ${Math.abs(akhirR.selisih)}`} di partai terakhir. ` : '. ', akhirR ? h('a', { href: '#/ringkasan' }, 'Lihat grafik') : null) : null,
+    rt?.sementara ? h('p.kecil.redup', { style: { marginTop: '2px' } }, `Masih sementara (${rt.partai} partai), jadi belum dipakai di check-in.`) : null,
     h('p.kecil.redup', { style: { marginTop: '4px' } }, gagalSinkron && !sedangSinkron ? gagalSinkron + ' ' : '', jam ? `Dari akun ${S.atur.lichess}, ${H.hariIni(jam) === kini ? '' : H.tglPendek(H.hariIni(jam), false) + ' '}pukul ${String(jam.getHours()).padStart(2, '0')}.${String(jam.getMinutes()).padStart(2, '0')}. ` : `Mengambil data ${S.atur.lichess}. `, h('button.sebaris', { type: 'button', onclick: e => perbarui(e.target) }, 'Perbarui')));
 }
 function formLichess(id) {
@@ -345,7 +346,7 @@ function halPartai(p) {
   const tempat = h('div'), gambar = () => g && tempat.replaceChildren(putarUlang(p, g, momen, simpanP, gambar));
   let g = null, rusak = ''; if (p.pgn) try { g = Partai.baca(p.pgn); } catch (e) { rusak = e.message; }
   gambar();
-  return [h('.kepala', {}, h('div', {}, h('a', { href: '#/log' }, 'Log Partai'), h('h1', { style: { marginTop: '4px' } }, h('span', { class: p.hasil }, p.hasil), ` lawan ${p.lawan || '?'}`), h('p', {}, `${H.namaHari(p.tanggal)}, ${H.tglPanjang(p.tanggal)}. ${p.kontrol} sebagai ${p.warna}, ${p.tempat}.`, p.pembukaan ? ` Pembukaan: ${p.pembukaan}.` : '')), h('.deret', {}, p.tautan ? h('a.tmb', luar(p.tautan), 'Buka di Lichess') : null, h('a.tmb', { href: `#/log/${p.id}/ubah` }, 'Ubah data'))),
+  return [h('.kepala', {}, h('div', {}, h('a', { href: '#/log' }, 'Log Partai'), h('h1', { style: { marginTop: '4px' } }, h('span', { class: p.hasil }, p.hasil), ` lawan ${p.lawan || '?'}`), h('p', {}, `${H.namaHari(p.tanggal)}, ${H.tglPanjang(p.tanggal)}. ${p.kontrol} sebagai ${p.warna}, ${p.tempat}.`, p.pembukaan ? ` Pembukaan: ${p.pembukaan}.` : '', S.lichess.riwayat?.[p.id] ? ` Rating ${S.lichess.riwayat[p.id].sebelum} menjadi ${S.lichess.riwayat[p.id].sebelum + S.lichess.riwayat[p.id].selisih} (${tanda(S.lichess.riwayat[p.id].selisih)}).` : '')), h('.deret', {}, p.tautan ? h('a.tmb', luar(p.tautan), 'Buka di Lichess') : null, h('a.tmb', { href: `#/log/${p.id}/ubah` }, 'Ubah data'))),
     g ? tempat : h('.kosong', {}, h('h3', {}, rusak ? 'PGN tidak terbaca' : 'Partai ini belum punya PGN'), h('p', {}, rusak || 'Tempel PGN-nya untuk memutar ulang partai, melihat waktu pikir per langkah, dan memeriksanya dengan mesin.'), h('a.tmb.utama', { href: `#/log/${p.id}/ubah` }, 'Tempel PGN')), catatan];
 }
 const posisiPartai = {};
@@ -409,12 +410,25 @@ HAL.checkin = a => {
 
 /* ---------- Ringkasan ---------- */
 HAL.ringkasan = () => { const atas = h('div'), gambar = () => atas.replaceChildren(...isi(h('div'), isiRingkasan()).childNodes); gambar(); gambarGrafik = gambar; return [atas, pengaturan(gambar)]; };
+let jenisRating = null, semuaRiwayat = false;
+function bagianRating(W) {
+  const jenis = jenisRating || (/klasik/i.test(S.atur.patokan) ? 'classical' : 'rapid'), l = H.riwayatRating(S, jenis), n = l.length, nama = jenis === 'rapid' ? 'rapid' : 'klasik', ganti = (id, t) => h('button', { type: 'button', 'aria-pressed': String(jenis === id), 'data-fokus': 'jr' + id, onclick: () => { jenisRating = id; semuaRiwayat = false; gambarGrafik?.(); document.querySelector(`[data-fokus="jr${id}"]`)?.focus({ preventScroll: true }); } }, t);
+  const awal = n && l[0].sebelum, akhir = n && l[n - 1].sesudah, beda = akhir - awal, baris = [...l].reverse();
+  let isiB;
+  if (!S.atur.lichess) isiB = h('.kosong', {}, h('h3', {}, 'Sambungkan Lichess dulu'), h('p', {}, 'Rating sesudah setiap partai diambil otomatis dari akun Anda.'), formLichess('lcr'));
+  else if (!n) isiB = h('.kosong', {}, h('h3', {}, S.lichess.riwayat ? `Belum ada partai ${nama} rated` : 'Mengambil data dari Lichess'), h('p', {}, jenis === 'rapid' ? 'Partai 15+10 rated masuk ke sini sendiri setelah selesai.' : 'Partai 30+20 hari Sabtu masuk ke sini, karena Lichess menghitungnya sebagai klasik, bukan rapid.'));
+  else isiB = [h('.grafik', {}, h('h3', {}, `Mulai ${awal}, sekarang ${akhir}. ${beda === 0 ? 'Sama' : `${beda > 0 ? 'Naik' : 'Turun'} ${Math.abs(beda)}`} dalam ${n} partai.`), h('p', {}, l[n - 1].sementara ? 'Titik kosong: rating masih sementara, jadi naik turunnya besar. Angkanya tenang setelah beberapa belas partai.' : l.some(x => x.sementara) ? 'Titik kosong: rating waktu itu masih sementara.' : 'Setiap titik adalah rating sesudah satu partai.'), grafikPerPartai(l, W, id => { if (S.log.some(p => p.id === id)) location.hash = '#/log/' + id; })),
+    h('.geserx', {}, h('table.angka.padat.riwayat', {}, h('thead', {}, h('tr', {}, ['Tanggal', 'Lawan', 'Hasil'].map(x => h('th', { scope: 'col' }, x)), ['Sebelum', 'Perubahan', 'Sesudah'].map(x => h('th.n' + (x === 'Sebelum' ? '.sblm' : ''), { scope: 'col' }, x)))), h('tbody', {}, (semuaRiwayat ? baris : baris.slice(0, 8)).map(x => h('tr', {}, h('td', { style: { whiteSpace: 'nowrap' } }, H.tglPendek(H.hariIni(new Date(x.t)), false)), h('td', {}, S.log.some(p => p.id === x.id) ? h('a', { href: '#/log/' + x.id }, x.lawan) : x.lawan, x.ratingLawan ? ` (${x.ratingLawan})` : ''), h('td', {}, h('b', { class: x.hasil }, x.hasil)), h('td.n.sblm', {}, x.sebelum), h('td.n', {}, h('b', {}, tanda(x.selisih))), h('td.n', {}, x.sesudah)))))),
+    n > 8 ? h('button.tmb.mungil', { type: 'button', style: { marginTop: '10px' }, onclick: () => { semuaRiwayat = !semuaRiwayat; gambarGrafik?.(); } }, semuaRiwayat ? 'Tampilkan 8 terakhir' : `Tampilkan semua ${n} partai`) : null];
+  return h('section.blok', {}, h('.deret', { style: { justifyContent: 'space-between', marginBottom: '14px' } }, h('h2', {}, 'Rating dari partai ke partai'), h('.pilihan', { role: 'group', 'aria-label': 'Jenis rating' }, ganti('rapid', 'Rapid'), ganti('classical', 'Klasik'))), isiB);
+}
 function isiRingkasan() {
   const k = H.skor(S), py = H.penyebab(S), mx = Math.max(1, ...py.map(p => p.jumlah)), W = Math.max(290, lebarUtama() - (innerWidth < 760 ? 24 : 48)), w0 = mIni();
   const kotak = [[k.partai, 'partai serius'], [k.dianalisis === null ? '-' : Math.round(k.dianalisis * 100) + '%', 'sudah dianalisis'], [k.ratingAkhir ?? '-', 'rating terakhir'], [k.lolos, 'minggu berstatus Lolos', '/20'], [k.tanpaBullet, 'minggu tanpa bullet', '/26'], [tanda(k.bersih), 'kemenangan bersih (menang dikurangi kalah)'], [k.bersihPerlu ?? '-', 'kemenangan bersih yang dibutuhkan (perkiraan, 6 poin per partai)'], [S.godaan.filter(g => g.hasil === 'tahan').length, 'kali menahan godaan bullet atau blitz']];
   return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Ringkasan'), h('p', {}, `${R.judul}. ${H.tglPanjang(S.atur.mulai)} sampai ${H.tglPanjang(H.akhirMinggu(S, 26))}.`))), sambutan(),
     h('section', {}, h('h2.tanya', {}, 'Skor sejauh ini'), h('.skor', {}, kotak.map(([a, b, c], i) => h('div', { class: (innerWidth <= 900 ? (i % 2 + (i >> 1)) % 2 : (i % 4 + (i >> 2)) % 2) ? 'g' : '' }, h('span.besar', {}, a, c ? h('small', {}, c) : null), h('span', {}, b))))),
-    h('section.blok', {}, h('h2', {}, 'Rating dan jam latihan'), H.ada(S.atur.awal) ? h('.grafik', {}, h('h3', {}, 'Rating Lichess tiap check-in'), h('p', {}, `Garis putus-putus: jalur dari ${S.atur.awal} ke ${S.atur.target}. Sumbu bawah: minggu.`), grafikRating(S, W)) : null,
+    bagianRating(W),
+    h('section.blok', {}, h('h2', {}, 'Target dan jam latihan'), H.ada(S.atur.awal) ? h('.grafik', {}, h('h3', {}, 'Rating Lichess tiap check-in'), h('p', {}, `Garis putus-putus: jalur dari ${S.atur.awal} ke ${S.atur.target}. Sumbu bawah: minggu.`), grafikRating(S, W)) : null,
       h('.grafik', { style: { marginTop: '6px' } }, h('h3', {}, 'Jam latihan per minggu'), h('p', {}, `Garis pendek: batas minimal ${Math.round(S.atur.porsi * 100)}% dari rencana.`), grafikJam(S, W))),
     h('section.blok', {}, h('h2', {}, 'Titik evaluasi'), h('.geserx', {}, h('table.tumpuk.angka', {}, h('thead', {}, h('tr', {}, ['Yang harus sudah terjadi', 'Batas'].map(x => h('th', { scope: 'col' }, x)), ['Target partai', 'Partai tercatat', 'Target rating', 'Rating aktual'].map(x => h('th.n', { scope: 'col' }, x)))), h('tbody', {}, H.titikEvaluasi(S).map((t, i, a) => h('tr', { class: w0 <= t.minggu && (i === 0 || w0 > a[i - 1].minggu) ? 'kini' : '' }, h('th', { scope: 'row', style: { fontWeight: 500 } }, h('b', {}, `Minggu ${t.minggu}: `), t.isi), h('td', { 'data-j': 'Batas', style: { whiteSpace: 'nowrap' } }, H.tglPendek(t.batas)), h('td.n', { 'data-j': 'Target partai' }, t.targetPartai), h('td.n', { 'data-j': 'Partai tercatat' }, t.partai), h('td.n', { 'data-j': 'Target rating' }, t.targetRating ?? '-'), h('td.n', { 'data-j': 'Rating aktual' }, t.rating ?? '-'))))))),
     h('section.blok', {}, h('h2', {}, 'Kenapa saya kalah, dan apa obatnya'), h('.geserx', {}, h('table.tumpuk', {}, h('thead', {}, h('tr', {}, ['Penyebab', 'Jumlah partai', 'Obat'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', {}, py.map(p => h('tr', {}, h('th', { scope: 'row', style: { fontWeight: 650 } }, p.nama), h('td', {}, h('.batang-obat', {}, h('b.angka', {}, p.jumlah), h('i', { style: { width: p.jumlah / mx * 100 + '%' } }))), h('td', {}, p.obat)))))))];
@@ -463,7 +477,7 @@ HAL.cara = () => [h('.kepala', {}, h('h1', {}, R.caraPakai.judul.replace(' plann
   h('section', {}, h('h2', { style: { marginBottom: '14px' } }, 'Yang Anda isi'), tabel(['Kapan', 'Tab', 'Apa yang dilakukan'], R.caraPakai.isi.map(x => [x.kapan, h('a', { href: '#/' + TAB[x.tab] }, x.tab), x.apa]))),
   h('section.blok', {}, h('h2', {}, 'Arti Status di Check-in'), tabel(['Status', 'Artinya'], R.caraPakai.status.map(x => [capStatus(x.status), kaitkan(x.arti)]))),
   h('section.blok', {}, h('h2', {}, 'Kalau jadwal berantakan'), tabel(['Situasi', 'Yang dilakukan'], R.caraPakai.berantakan.map(x => [x.situasi, kaitkan(x.lakukan)]))),
-  h('section.blok', {}, h('h2', {}, 'Yang baru dibanding spreadsheet'), tabel(['Fitur', 'Gunanya'], [['Sinkron HP dan laptop', 'Masuk dengan akun Google yang sama di kedua perangkat, lewat halaman Data & cadangan'], ['Tempel PGN', 'Untuk partai di luar Lichess: isian Log Partai terisi sendiri, partainya bisa diputar ulang, dan waktu pikir tiap langkah terlihat'], ['Periksa dengan mesin', 'Stockfish berjalan di perangkat Anda. Terbuka setelah Anda menulis momen kritis sendiri'], ['Sambungan Lichess', 'Setiap aplikasi dibuka: bullet dan blitz masuk ke Check-in, partai rapid masuk ke Log Partai, dan jumlah puzzle terlihat di tugas harian'], ['Tahan 10 menit', 'Untuk saat ingin main bullet. Pemicunya otomatis masuk ke catatan Check-in'], ['Jam di langkah harian', 'Hitung mundur untuk langkah yang punya durasi, tetap jalan walau pindah halaman']]))];
+  h('section.blok', {}, h('h2', {}, 'Yang baru dibanding spreadsheet'), tabel(['Fitur', 'Gunanya'], [['Rating dari partai ke partai', 'Grafik dan tabel di Ringkasan: rating sebelum, naik turunnya, dan sesudah setiap partai, diambil dari Lichess'], ['Sinkron HP dan laptop', 'Masuk dengan akun Google yang sama di kedua perangkat, lewat halaman Data & cadangan'], ['Tempel PGN', 'Untuk partai di luar Lichess: isian Log Partai terisi sendiri, partainya bisa diputar ulang, dan waktu pikir tiap langkah terlihat'], ['Periksa dengan mesin', 'Stockfish berjalan di perangkat Anda. Terbuka setelah Anda menulis momen kritis sendiri'], ['Sambungan Lichess', 'Setiap aplikasi dibuka: bullet dan blitz masuk ke Check-in, partai rapid masuk ke Log Partai, dan jumlah puzzle terlihat di tugas harian'], ['Tahan 10 menit', 'Untuk saat ingin main bullet. Pemicunya otomatis masuk ke catatan Check-in'], ['Jam di langkah harian', 'Hitung mundur untuk langkah yang punya durasi, tetap jalan walau pindah halaman']]))];
 
 /* ---------- Jalur FIDE ---------- */
 HAL.fide = () => {

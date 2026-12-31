@@ -82,6 +82,25 @@ function grafikRating(S, W) {
   sentuhMinggu(svg, W, L, Rr, w => { const x = c[w - 1]; return [x.rating === null ? 'Belum diisi' : x.rating, 'Target ' + x.targetRating + (x.selisih === null ? '' : `, selisih ${tanda(x.selisih)}`), 'Minggu ' + w]; }, rambut);
   return svg;
 }
+// Rating setelah setiap partai. Titik ke-0 adalah rating sebelum partai pertama.
+function grafikPerPartai(l, W, buka) {
+  const n = l.length, H = W < 520 ? 250 : 290, L = 46, Rr = 26, T = 30, B = 30, nilai = [l[0].sebelum, ...l.map(x => x.sesudah)], rentang = Math.max(...nilai) - Math.min(...nilai);
+  const langkah = [10, 25, 50, 100, 200, 500].find(x => Math.max(rentang, 60) / x <= 5) || 500, lo = Math.floor((Math.min(...nilai) - langkah * .3) / langkah) * langkah, hi = Math.ceil((Math.max(...nilai) + langkah * .3) / langkah) * langkah;
+  const X = i => L + 14 + i * (W - L - Rr - 28) / Math.max(1, n), Y = r => T + (hi - r) / (hi - lo) * (H - T - B), tgl = x => Hitung.tglPendek(Hitung.hariIni(new Date(x.t)), false);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', tabindex: 0, 'aria-label': `Rating dari partai ke partai, mulai ${nilai[0]}, sekarang ${nilai[n]}. Angka lengkap ada di tabel di bawahnya.` });
+  for (let r = lo; r <= hi; r += langkah) svg.append(s('line', { class: 'kisi', x1: L, x2: W - Rr, y1: Y(r), y2: Y(r) }), s('text', { x: L - 8, y: Y(r) + 5, 'text-anchor': 'end' }, r));
+  svg.append(s('text', { x: X(0), y: H - 6, 'text-anchor': n > 1 ? 'middle' : 'start' }, 'Awal'));
+  const muat = Math.max(1, Math.floor((W - L - Rr) / 74) - 1), tiap = Math.max(1, Math.ceil(n / muat)); for (let i = n; i > 0; i -= tiap) if (X(i) - X(0) > 58) svg.append(s('text', { x: X(i), y: H - 6, 'text-anchor': i === n && n < 3 ? 'end' : 'middle' }, tgl(l[i - 1])));
+  const rambut = s('line', { class: 'rambut', y1: T, y2: H - B, visibility: 'hidden' }); svg.append(rambut, s('path', { class: 'garisdata', d: nilai.map((r, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(r)).join('') }));
+  nilai.forEach((r, i) => { const akhir = i === n; if (n > 40 && !akhir && i) return; const smt = i ? l[i - 1].sementara : l[0].sementara; svg.append(s('circle', { cx: X(i), cy: Y(r), r: akhir ? 6 : n > 20 ? 3.5 : 5, style: { fill: smt ? 'var(--kertas)' : 'var(--nila)', stroke: smt ? 'var(--nila)' : 'var(--kertas)', strokeWidth: 2 } })); });
+  const taruh = (i, teks, naik) => svg.append(s('text', { class: 'kuat', x: X(i) + (i === 0 ? 11 : 0), y: Y(nilai[i]) + (naik ? -13 : 24), 'text-anchor': i === 0 ? 'start' : i === n ? 'end' : 'middle' }, teks));
+  taruh(0, nilai[0], n ? nilai[1] <= nilai[0] : true); const ekor = nilai.slice(Math.max(0, n - Math.ceil(n * .2)), n); taruh(n, `${nilai[n]} (${tanda(l[n - 1].selisih)})`, ekor.reduce((a, b) => a + b, 0) / ekor.length <= nilai[n]); // di sisi yang tidak dilewati garis
+  let kini = n; const lepas = () => { rambut.setAttribute('visibility', 'hidden'); tutupKiat(); };
+  const pilih = (i, cx, cy) => { kini = i; const r = svg.getBoundingClientRect(), k = r.width / W; rambut.setAttribute('x1', X(i)); rambut.setAttribute('x2', X(i)); rambut.removeAttribute('visibility'); const p = l[i - 1]; tampilKiat(cx ?? r.left + X(i) * k, cy ?? r.top + Y(nilai[i]) * k, String(nilai[i]), i ? `${tanda(p.selisih)}, ${p.hasil.toLowerCase()} lawan ${p.lawan}${p.ratingLawan ? ` (${p.ratingLawan})` : ''}` : 'Rating sebelum partai pertama', i && tgl(p), i && p.sementara && 'Masih sementara'); };
+  const dekat = e => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n, Math.round(((e.clientX - r.left) * W / r.width - X(0)) / (X(1) - X(0))))); };
+  pasang(svg, { onpointermove: e => pilih(dekat(e), e.clientX, e.clientY), onpointerdown: e => pilih(dekat(e), e.clientX, e.clientY), onpointerleave: lepas, onblur: lepas, onfocus: () => svg.matches(':focus-visible') && pilih(kini), onkeydown: e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); pilih(Math.max(0, Math.min(n, kini + (e.key === 'ArrowRight' ? 1 : -1)))); } else if (e.key === 'Enter' && kini) buka(l[kini - 1].id); } });
+  return svg;
+}
 function grafikJam(S, W) {
   const c = Hitung.semuaCheckin(S), H = W < 520 ? 210 : 230, L = 32, Rr = 8, T = 14, B = 30, hi = Math.max(10, Math.ceil(Math.max(...c.map(x => x.jamRencana)) / 2) * 2), langkah = hi > 12 ? 4 : 2;
   const lebar = (W - L - Rr) / 26, bw = Math.min(24, lebar - 2), X = w => L + (w - .5) * lebar, Y = j => T + (hi - j) / hi * (H - T - B);

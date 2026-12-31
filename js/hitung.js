@@ -27,7 +27,7 @@ const Hitung = (() => {
     fide: { kalk: { ...R.fide.contoh }, langkah: {} },
     godaan: [],
     waktu: {}, // kapan tiap butir terakhir diubah, dipakai gabung.js
-    lichess: { sejak: null, terakhir: null, rating: null, kilat: {}, aktif: {} } // salinan data publik akun Lichess
+    lichess: { sejak: null, terakhir: null, rating: null, riwayat: null, kilat: {}, aktif: {} } // salinan data publik akun Lichess
   });
 
   /* ---------- minggu dan hari ---------- */
@@ -133,6 +133,8 @@ const Hitung = (() => {
     return false;
   }
   const ratingPatokan = s => s.lichess.rating?.[/klasik/i.test(s.atur.patokan) ? 'classical' : 'rapid'] || null;
+  // Rating dari partai ke partai, urut waktu. jenis: 'rapid' atau 'classical'
+  const riwayatRating = (s, jenis) => Object.entries(s.lichess.riwayat || {}).filter(([, r]) => r.jenis === jenis).map(([id, r]) => ({ id, ...r, sesudah: r.sebelum + r.selisih })).sort((a, b) => a.t - b.t);
   // Hari dengan bullet, atau blitz padahal kuota minggu itu nol
   const kebablasan = (s, t) => { const k = s.lichess.kilat[t]; return !!k && t >= s.atur.mulai && (k.bullet > 0 || (k.blitz > 0 && kuotaBlitz(s, mingguKe(s, t)) === 0)); };
   // Berapa hari sejak terakhir kebablasan (atau sejak rencana mulai)
@@ -182,6 +184,6 @@ const Hitung = (() => {
     return s;
   }
 
-  return { keHari, geser, wd, hariIni, namaHari, tglPanjang, tglPendek, HARI, kosong, jangkar, mulaiMinggu, akhirMinggu, mingguKe, tglHari, nomorHari, hariMinggu, materi, tugas, tautan, targetPartai, menitRencana, menitSelesai, targetRating, partaiMinggu, kuotaBlitz, checkin, semuaCheckin, skor, titikEvaluasi, penyebab, normsinv, kalkulatorFide, langkahFide, rapikan, ada, lichessMinggu, selisihLichess, isiDariLichess, ratingPatokan, kebablasan, hariBersih };
+  return { keHari, geser, wd, hariIni, namaHari, tglPanjang, tglPendek, HARI, kosong, jangkar, mulaiMinggu, akhirMinggu, mingguKe, tglHari, nomorHari, hariMinggu, materi, tugas, tautan, targetPartai, menitRencana, menitSelesai, targetRating, partaiMinggu, kuotaBlitz, checkin, semuaCheckin, skor, titikEvaluasi, penyebab, normsinv, kalkulatorFide, langkahFide, rapikan, ada, lichessMinggu, selisihLichess, isiDariLichess, ratingPatokan, riwayatRating, kebablasan, hariBersih };
 })();
 if (typeof module !== 'undefined') module.exports = { Hitung };

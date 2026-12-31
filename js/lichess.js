@@ -35,8 +35,13 @@ const Lichess = (() => {
     for (const g of await partai(nama, sejak, 'ultraBullet,bullet,blitz', false)) { const t = Hitung.hariIni(new Date(g.createdAt)), h = hari[t] = hari[t] || { bullet: 0, blitz: 0 }; g.speed === 'blitz' ? h.blitz++ : h.bullet++; }
     return hari;
   }
-  // Partai rapid dan klasik lengkap dengan PGN
-  const serius = async (nama, sejak) => (await partai(nama, sejak, 'rapid,classical', true)).filter(g => g.pgn).map(g => ({ id: g.id, pgn: g.pgn }));
+  // Partai rapid dan klasik lengkap dengan PGN, plus rating sebelum partai dan perubahannya (hanya partai rated)
+  const serius = async (nama, sejak) => (await partai(nama, sejak, 'rapid,classical', true)).filter(g => g.pgn).map(g => {
+    const sisi = (g.players?.white?.user?.name || '').toLowerCase() === nama.toLowerCase() ? 'white' : 'black', saya = g.players?.[sisi], lawan = g.players?.[sisi === 'white' ? 'black' : 'white'];
+    const rating = g.rated && g.variant === 'standard' && Number.isFinite(saya?.rating) && Number.isFinite(saya?.ratingDiff)
+      ? { t: g.lastMoveAt || g.createdAt, jenis: g.speed, sebelum: saya.rating, selisih: saya.ratingDiff, sementara: !!saya.provisional, lawan: lawan?.user?.name || 'Anonim', ratingLawan: lawan?.rating ?? null, hasil: !g.winner ? 'Remis' : g.winner === sisi ? 'Menang' : 'Kalah' } : null;
+    return { id: g.id, pgn: g.pgn, rating };
+  });
   // Puzzle dan latihan per hari. Lichess memakai hari UTC dan hanya menyediakan sekitar satu minggu terakhir.
   async function aktivitas(nama) {
     const out = {};
