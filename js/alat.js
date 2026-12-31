@@ -19,7 +19,8 @@ const ikon = (id, kelas) => s('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'tru
 const cek = () => s('svg', { viewBox: '0 0 18 18', 'aria-hidden': 'true' }, s('path', { d: 'M3 9.5 7.2 14 15 4.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 3 }));
 const koma = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const tanda = n => n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
-const luar = u => ({ href: u, target: '_blank', rel: 'noopener' });
+// Tautan keluar hanya boleh http atau https, supaya isi file cadangan tidak bisa menyisipkan skrip
+const luar = u => ({ href: /^https?:\/\//i.test(u || '') ? u : null, target: '_blank', rel: 'noopener noreferrer' });
 
 /* ---------- kiat (tooltip) ---------- */
 const kiat = h('.kiat', { hidden: true, role: 'presentation' });

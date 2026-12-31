@@ -514,7 +514,7 @@ function terapkanTema() { const g = S.atur.tema === 'gelap' || (S.atur.tema !== 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', terapkanTema);
 let jalurKini = null, lebarKini = innerWidth;
 function tampil(tetap) {
-  tutupKiat(); gambarGrafik = null; const [jalur, a, b] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent), id = HAL[jalur] ? jalur : '';
+  tutupKiat(); gambarGrafik = null; const [jalur, a, b] = location.hash.replace(/^#\/?/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch { return ''; } }), id = Object.hasOwn(HAL, jalur) ? jalur : '';
   const y = scrollY, fk = document.activeElement?.dataset?.fokus, buka = tetap ? [...utama.querySelectorAll('.brs-isi:not([hidden])')].map(x => x.id) : [];
   menu(id); utama.className = id === '' || id === 'hari' ? 'depan' : ''; utama.replaceChildren(...isi(h('div'), [HAL[id](a, b)]).childNodes);
   document.title = (MENU.find(m => m[0] === (id === 'hari' ? '' : id))?.[1] || 'Hari ini') + ' | Menuju 2200';

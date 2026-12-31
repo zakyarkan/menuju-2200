@@ -174,6 +174,9 @@ const Hitung = (() => {
     s.lichess = { ...k.lichess, ...(x.lichess && typeof x.lichess === 'object' ? x.lichess : {}) };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s.atur.mulai)) s.atur.mulai = k.atur.mulai;
     s.log = s.log.filter(p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.tanggal)).map((p, i) => ({ id: p.id || 'p' + i + p.tanggal, ...p }));
+    const web = u => /^https?:\/\//i.test(u || '') ? u : '';
+    s.log.forEach(p => { p.tautan = web(p.tautan); });
+    for (const m of Object.values(s.materi)) if (m && 'tautan' in m) m.tautan = web(m.tautan);
     delete s.__rev;
     return s;
   }
