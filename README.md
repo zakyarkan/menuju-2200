@@ -27,7 +27,7 @@ Isi nama pengguna sekali di beranda atau halaman **Data & cadangan**. Setiap apl
 | `js/app.js` | Halaman-halaman |
 | `css/gaya.css` | Tampilan |
 
-Setiap kali mengubah file, naikkan `VERSI` di `sw.js` supaya HP mengambil versi baru.
+Setiap kali mengubah file, naikkan `VERSI` di `sw.js` dan semua angka `?v=` di `index.html` (serta satu di `js/awan.js`), supaya HP mengambil versi baru dan tidak mencampur file lama.
 
 ## Lisensi pihak ketiga
 

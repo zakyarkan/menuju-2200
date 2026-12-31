@@ -13,7 +13,7 @@ const Awan = (() => {
   const simpanMeta = () => { try { localStorage.setItem(K, JSON.stringify(m)); } catch {} };
   bacaMeta();
 
-  const muatSdk = () => window.FB ? Promise.resolve() : new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = 'vendor/firebase-lite.js'; s.onload = ok; s.onerror = () => gagal(new Error('Bagian sinkron gagal dimuat. Periksa internet, lalu coba lagi.')); document.head.append(s); });
+  const muatSdk = () => window.FB ? Promise.resolve() : new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = 'vendor/firebase-lite.js?v=4'; s.onload = ok; s.onerror = () => gagal(new Error('Bagian sinkron gagal dimuat. Periksa internet, lalu coba lagi.')); document.head.append(s); });
   // Nama 'catur' memisahkan login ini dari login aplikasi kasir di browser yang sama
   function siap() {
     return siapP = siapP || (async () => {
