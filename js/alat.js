@@ -17,6 +17,10 @@ const h = (tag, a, ...c) => { const [t, ...kl] = tag.split('.'), el = document.c
 const s = (tag, a, ...c) => pasang(isi(document.createElementNS(SVGNS, tag), c), a);
 const ikon = (id, kelas) => s('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true', class: kelas }, s('use', { href: '#' + id }));
 const cek = () => s('svg', { viewBox: '0 0 18 18', 'aria-hidden': 'true' }, s('path', { d: 'M3 9.5 7.2 14 15 4.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 3 }));
+// Ikon garis: satu ketebalan untuk semua tombol dan tanda
+const RUPA = { kiri: 'M11.5 3 5.5 9l6 6', kanan: 'M6.5 3l6 6-6 6', awal: 'M14 3 8 9l6 6M4 3v12', akhir: 'M4 3l6 6-6 6M14 3v12', bawah: 'M3 6l6 6 6-6', cek: 'M3 9.5 7.2 14 15 4.5', silang: 'M4 4l10 10M14 4 4 14' };
+const rupa = n => s('svg', { viewBox: '0 0 18 18', 'aria-hidden': 'true', class: 'rupa' }, s('path', { d: RUPA[n], fill: 'none', stroke: 'currentColor', 'stroke-width': 2.6 }));
+const halus = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 const koma = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const tanda = n => n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
 // Tautan keluar hanya boleh http atau https, supaya isi file cadangan tidak bisa menyisipkan skrip
@@ -34,9 +38,9 @@ const tutupKiat = () => { kiat.hidden = true; };
 /* ---------- pemberitahuan ---------- */
 let kabarT;
 function kabar(teks, tombol, aksi) {
-  const k = document.getElementById('kabar'); clearTimeout(kabarT);
-  k.replaceChildren(h('span', {}, teks)); if (tombol) k.append(h('button', { type: 'button', onclick: () => { k.replaceChildren(); aksi(); } }, tombol));
-  kabarT = setTimeout(() => k.replaceChildren(), tombol ? 7000 : 4000);
+  const k = document.getElementById('kabar'), el = h('.kabar-isi', {}, h('span', {}, teks)); clearTimeout(kabarT);
+  if (tombol) el.append(h('button', { type: 'button', onclick: () => { k.replaceChildren(); aksi(); } }, tombol)); k.replaceChildren(el);
+  kabarT = setTimeout(() => { el.classList.add('tutup'); setTimeout(() => el.remove(), 200); }, tombol ? 7000 : 4000);
 }
 
 /* ---------- papan catur ---------- */
@@ -92,7 +96,7 @@ function grafikPerPartai(l, W, buka) {
   svg.append(s('text', { x: X(0), y: H - 6, 'text-anchor': n > 1 ? 'middle' : 'start' }, 'Awal'));
   const muat = Math.max(1, Math.floor((W - L - Rr) / 74) - 1), tiap = Math.max(1, Math.ceil(n / muat)); for (let i = n; i > 0; i -= tiap) if (X(i) - X(0) > 58) svg.append(s('text', { x: X(i), y: H - 6, 'text-anchor': i === n && n < 3 ? 'end' : 'middle' }, tgl(l[i - 1])));
   const rambut = s('line', { class: 'rambut', y1: T, y2: H - B, visibility: 'hidden' }); svg.append(rambut, s('path', { class: 'garisdata', d: nilai.map((r, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(r)).join('') }));
-  nilai.forEach((r, i) => { const akhir = i === n; if (n > 40 && !akhir && i) return; const smt = i ? l[i - 1].sementara : l[0].sementara; svg.append(s('circle', { cx: X(i), cy: Y(r), r: akhir ? 6 : n > 20 ? 3.5 : 5, style: { fill: smt ? 'var(--kertas)' : 'var(--nila)', stroke: smt ? 'var(--nila)' : 'var(--kertas)', strokeWidth: 2 } })); });
+  nilai.forEach((r, i) => { const akhir = i === n; if (n > 40 && !akhir && i) return; const smt = i ? l[i - 1].sementara : l[0].sementara; svg.append(s('circle', { cx: X(i), cy: Y(r), r: akhir ? 6 : n > 20 ? 3.5 : 5, style: { fill: smt ? 'var(--lembar)' : 'var(--f)', stroke: smt ? 'var(--f)' : 'var(--lembar)', strokeWidth: 2 } })); });
   const taruh = (i, teks, naik) => svg.append(s('text', { class: 'kuat', x: X(i) + (i === 0 ? 11 : 0), y: Y(nilai[i]) + (naik ? -13 : 24), 'text-anchor': i === 0 ? 'start' : i === n ? 'end' : 'middle' }, teks));
   taruh(0, nilai[0], n ? nilai[1] <= nilai[0] : true); const ekor = nilai.slice(Math.max(0, n - Math.ceil(n * .2)), n); taruh(n, `${nilai[n]} (${tanda(l[n - 1].selisih)})`, ekor.reduce((a, b) => a + b, 0) / ekor.length <= nilai[n]); // di sisi yang tidak dilewati garis
   let kini = n; const lepas = () => { rambut.setAttribute('visibility', 'hidden'); tutupKiat(); };
@@ -106,7 +110,7 @@ function grafikJam(S, W) {
   const lebar = (W - L - Rr) / 26, bw = Math.min(24, lebar - 2), X = w => L + (w - .5) * lebar, Y = j => T + (hi - j) / hi * (H - T - B);
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Jam latihan per minggu dibanding batas minimalnya. Angka lengkap ada di tabel Check-in.' });
   for (let j = 0; j <= hi; j += langkah) svg.append(s('line', { class: 'kisi', x1: L, x2: W - Rr, y1: Y(j), y2: Y(j) }), s('text', { x: L - 8, y: Y(j) + 5, 'text-anchor': 'end' }, j));
-  c.forEach(x => { if (x.jam > 0) { const y = Y(x.jam), t = Y(0) - y, r = Math.min(4, t, bw / 2), a = X(x.minggu) - bw / 2, b = a + bw; svg.append(s('path', { d: `M${a} ${Y(0)}V${y + r}Q${a} ${y} ${a + r} ${y}H${b - r}Q${b} ${y} ${b} ${y + r}V${Y(0)}Z`, fill: 'var(--nila)' })); } });
+  c.forEach(x => { if (x.jam > 0) { const y = Y(x.jam), t = Y(0) - y, r = 0, a = X(x.minggu) - bw / 2, b = a + bw; svg.append(s('path', { d: `M${a} ${Y(0)}V${y + r}Q${a} ${y} ${a + r} ${y}H${b - r}Q${b} ${y} ${b} ${y + r}V${Y(0)}Z`, fill: `var(--t${RENCANA.minggu[x.minggu - 1].fase})` })); } });
   const batas = c.map(x => `M${X(x.minggu) - lebar / 2} ${Y(x.jamMinimal)}H${X(x.minggu) + lebar / 2}`).join('');
   svg.append(s('path', { class: 'batasjam tepi', d: batas }), s('path', { class: 'batasjam', d: batas }), ...sumbuMinggu(W, H, L, Rr));
   sentuhMinggu(svg, W, L, Rr, w => { const x = c[w - 1]; return [koma(x.jam) + ' jam', 'Minimal ' + koma(x.jamMinimal) + ' jam', 'Minggu ' + w]; });
@@ -118,15 +122,15 @@ function grafikPartai(u, n, kini, W, pilih) {
   const svg = s('svg', { viewBox: `0 0 ${W} ${H + 2}`, height: H + 2, role: 'img', 'aria-label': 'Peluang menang Anda dan waktu pikir per langkah. Klik untuk lompat ke langkah itu.', style: { cursor: 'pointer', touchAction: 'manipulation' } });
   if (H1) {
     const t = u.P.map((p, i) => p === null ? null : [X(i), H1 - pakai(p) / 100 * H1]).filter(Boolean);
-    svg.append(s('rect', { x: 0, y: 0, width: W, height: H1, fill: 'var(--garis2)' }), s('path', { d: `M${t[0][0]} ${H1}` + t.map(p => 'L' + p.join(' ')).join('') + `L${t[t.length - 1][0]} ${H1}Z`, fill: 'var(--nila)', opacity: .28 }), s('path', { d: 'M' + t.map(p => p.join(' ')).join('L'), stroke: 'var(--nila)', 'stroke-width': 2, fill: 'none' }), s('line', { x1: 0, x2: W, y1: H1 / 2, y2: H1 / 2, stroke: 'var(--tinta2)', 'stroke-width': 1, opacity: .45 }));
-    u.momen.forEach(m => { const p = u.P[m.i]; svg.append(s('circle', { cx: X(m.i), cy: H1 - pakai(p) / 100 * H1, r: 5, fill: 'var(--kesumba)', stroke: 'var(--kertas)', 'stroke-width': 2 })); });
+    svg.append(s('rect', { x: 0, y: 0, width: W, height: H1, fill: 'var(--garis2)' }), s('path', { d: `M${t[0][0]} ${H1}` + t.map(p => 'L' + p.join(' ')).join('') + `L${t[t.length - 1][0]} ${H1}Z`, fill: 'var(--f)', opacity: .28 }), s('path', { d: 'M' + t.map(p => p.join(' ')).join('L'), stroke: 'var(--f)', 'stroke-width': 2, fill: 'none' }), s('line', { x1: 0, x2: W, y1: H1 / 2, y2: H1 / 2, stroke: 'var(--tinta2)', 'stroke-width': 1, opacity: .45 }));
+    u.momen.forEach(m => { const p = u.P[m.i]; svg.append(s('circle', { cx: X(m.i), cy: H1 - pakai(p) / 100 * H1, r: 5, fill: 'var(--merah-isi)', stroke: 'var(--lembar)', 'stroke-width': 2 })); });
   }
   if (H2) {
     const maks = Math.max(20, ...u.saya.map(l => l.pikir || 0)), y0 = H, bw = Math.min(14, W / n * 2 - 2);
-    u.saya.forEach(l => { if (l.pikir === null) return; const t = Math.max(2, l.pikir / maks * (H2 - 4)); svg.append(s('rect', { x: X(l.i) - bw / 2, y: y0 - t, width: bw, height: t, rx: Math.min(3, t / 2), fill: l.no <= 6 ? 'var(--garis)' : l.pikir <= 4 ? 'var(--kesumba)' : 'var(--nila)' })); });
+    u.saya.forEach(l => { if (l.pikir === null) return; const t = Math.max(2, l.pikir / maks * (H2 - 4)); svg.append(s('rect', { x: X(l.i) - bw / 2, y: y0 - t, width: bw, height: t, fill: l.no <= 6 ? 'var(--garis)' : l.pikir <= 4 ? 'var(--merah-isi)' : 'var(--f)' })); });
     svg.append(s('line', { x1: 0, x2: W, y1: y0 + .5, y2: y0 + .5, stroke: 'var(--garis)' }));
   }
-  if (kini >= 0) svg.append(s('line', { x1: X(kini), x2: X(kini), y1: 0, y2: H, stroke: 'var(--kunyit)', 'stroke-width': 3 }));
+  if (kini >= 0) svg.append(s('line', { x1: X(kini), x2: X(kini), y1: 0, y2: H, stroke: 'var(--tinta)', 'stroke-width': 3 }));
   const ke = e => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))); };
   svg.addEventListener('click', e => pilih(ke(e)));
   svg.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const i = ke(e), l = u.saya.find(x => x.i === i || x.i === i + 1) || u.saya[0], p = u.P[i]; tampilKiat(e.clientX, e.clientY, `${l.no}${l.sisi === 'w' ? '.' : '...'} ${l.san}`, l.pikir !== null && `${l.pikir} detik berpikir`, u.adaNilai && p !== null && `Peluang menang Anda ${Math.round(pakai(p))}%`); });

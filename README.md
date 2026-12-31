@@ -35,4 +35,4 @@ Setiap kali mengubah file, naikkan `VERSI` di `sw.js` dan semua angka `?v=` di `
 - Firebase JS SDK 13.5.1 (`vendor/firebase-lite.js`): Apache-2.0, Google LLC. https://github.com/firebase/firebase-js-sdk
 - chess.js 1.4.0 (`vendor/chess.min.js`): BSD-2-Clause, Jeff Hlywa. https://github.com/jhlywa/chess.js
 - Buah catur (`vendor/buah.js`): Cburnett dan Rfc1394 (Wikimedia Commons), CC BY-SA 3.0, versi cm-chessboard oleh shaack.
-- Sofia Sans dan Sofia Sans Extra Condensed (`fonts/`): SIL Open Font License 1.1, Lettersoup.
+- Golos Text (`fonts/`): SIL Open Font License 1.1, ParaType.
