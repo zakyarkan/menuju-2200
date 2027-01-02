@@ -106,7 +106,7 @@ Menu kiri berupa rel ikon 72px yang melebar menjadi 252px di atas isi halaman sa
 
 ## Elevation & Depth
 
-Tidak ada bayangan. Hanya menu kiri yang memakai kaca buram, karena ia melayang di atas isi. Selain itu, kedalaman datang dari bidang putih di atas alas, garis tinta 2px untuk batas bagian, dan garis halus 1px untuk baris.
+Tidak ada bayangan. Kedalaman datang dari bidang putih di atas alas, garis tinta 2px untuk batas bagian, dan garis halus 1px untuk baris.
 
 ## Shapes
 
@@ -121,7 +121,12 @@ Garis 2px, tinggi minimal 46px, menyusut ke 0.97 saat ditekan (160ms). Hitam pen
 Garis 2px tinta redup, menjadi warna fase saat fokus. Latar berlawanan dengan bidang di belakangnya.
 
 ### Menu kiri
-Bawaannya hanya ikon. Melebar saat didatangi kursor atau fokus keyboard (240ms), tanpa menggeser isi. Di layar sentuh, ketukan pertama membuka dan ketukan kedua memilih. Kacanya `--rel` 62% dengan `blur(12px) saturate(1.6) brightness(.5)`; `brightness` menjaga kontras teks putih minimal 4.5 di atas halaman putih, jadi ukur lagi kalau angkanya diubah. Ikonnya `rupa(nama, 1.7)`.
+Bawaannya hanya ikon. Melebar saat didatangi kursor atau fokus keyboard (240ms), tanpa menggeser isi. Di layar sentuh, ketukan pertama membuka dan ketukan kedua memilih. Warnanya tinta fase penuh, tidak tembus. Ikonnya `rupa(nama, 1.7)`.
+
+### Kaca buram
+Hanya untuk bagian yang melayang di atas isi yang digulir: kepala fase di Rencana, saringan Harian, tombol selesai di Hari ini, jam, pesan bawah, kiat, dialog, dan bilah bawah HP. Kadarnya di token `--pekat*` dan `--buram-*` pada awal `css/gaya.css`; `brightness()` di sana menahan latar supaya teks tetap terbaca. Semuanya kembali pekat kalau pengguna mengurangi transparansi. Kepala "Tahan 10 menit" dan jam yang habis tetap pekat karena itu peringatan.
+
+Saringan Harian menempel di atas dan tombol selesai menempel di bawah layar saat digulir (di atas 760px).
 
 ### Papan 180 petak
 Satu petak per hari, satu kolom per minggu. Penuh berarti selesai, bergaris berarti terlewat, muda berarti belum tiba, sudut merah berarti kebablasan. Saat hari ditandai selesai, petaknya dicap (320ms) dan bidaknya melompat (560ms).
@@ -139,4 +144,4 @@ Dialog masuk 250ms dan keluar 200ms; di HP naik dari bawah. Pesan bawah memakai 
 ### Don't:
 - **Don't** beri animasi saat pindah halaman; itu dilakukan puluhan kali sehari.
 - **Don't** pakai karakter seperti ✓ atau › sebagai ikon.
-- **Don't** tambah bayangan, sudut membulat, gradasi, atau kaca di luar menu kiri.
+- **Don't** tambah bayangan, sudut membulat, gradasi, atau kaca pada bidang yang diam (tidak ada yang terlihat di baliknya).
