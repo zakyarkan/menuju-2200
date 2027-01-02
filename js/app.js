@@ -558,7 +558,7 @@ function tampil(tetap) {
   if (tetap) { scrollTo(0, y); if (fk) utama.querySelector(`[data-fokus="${fk}"]`)?.focus({ preventScroll: true }); } else if (jalurKini !== null) { scrollTo(0, 0); utama.focus({ preventScroll: true }); }
   jalurKini = location.hash; Awan.gambar();
 }
-addEventListener('hashchange', () => { const dr = /^#\/hari|^#\/?$/, papanSaja = dr.test(jalurKini || '#/') && dr.test(location.hash || '#/'); tampil(papanSaja); });
+addEventListener('hashchange', () => { const dr = /^#\/hari(\/|$)|^#\/?$/, papanSaja = dr.test(jalurKini || '#/') && dr.test(location.hash || '#/'); tampil(papanSaja); });
 // Saat layar diputar hanya grafik yang digambar ulang. Isian yang belum disimpan tidak boleh hilang.
 addEventListener('resize', () => { if (Math.abs(innerWidth - lebarKini) > 8) { lebarKini = innerWidth; gambarGrafik?.(); } });
 // Ganti hari: kalau aplikasi dibiarkan terbuka lewat tengah malam, pion pindah sendiri
