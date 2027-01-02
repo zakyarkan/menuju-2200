@@ -63,16 +63,26 @@ button { cursor: pointer; }
 .lompat:focus { top: 8px; }
 
 /* ---------- kerangka ---------- */
-#kerangka { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
-#sisi { background: var(--rel); color: #fff; padding: 28px 24px 24px; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .35) transparent; }
+/* Menu kiri: rel ikon 72px. Saat didatangi kursor atau fokus keyboard, menu melebar di atas isi halaman tanpa menggesernya.
+   Kacanya: tinta fase yang tembus sebagian. brightness() menahan latar terang supaya teks putih tetap terbaca. */
+#kerangka { display: grid; grid-template-columns: 72px minmax(0, 1fr); min-height: 100vh; }
+#sisi { --baris: clamp(32px, 5.2dvh, 44px); width: 72px; position: sticky; top: 0; z-index: 35; height: 100vh; height: 100dvh; padding: 16px 0 14px; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; color: #fff; background: var(--rel); border-right: 1px solid rgb(255 255 255 / .3); transition: width 240ms var(--ease-drawer) 120ms; }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) { #sisi { background: color-mix(in srgb, var(--rel) 62%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.6) brightness(.5); backdrop-filter: blur(12px) saturate(1.6) brightness(.5); } }
 #sisi :focus-visible { outline-color: #fff; outline-offset: -3px; }
 #sisi [aria-current]:focus-visible { outline-color: var(--rel); }
-.merek { width: min-content; margin-bottom: 8px; font-size: 30px; font-weight: 900; line-height: .95; letter-spacing: -.035em; color: #fff; text-decoration: none; }
-#sisi li a { display: block; margin: 0 -12px; padding: 7px 12px; line-height: 1.5; color: #fff; font-weight: 500; text-decoration: none; }
+#sisi span { opacity: 0; transition: opacity 120ms ease 120ms; }
+.merek { flex: none; align-self: start; margin-left: 9px; font-size: 22px; font-weight: 900; line-height: 1; letter-spacing: -.035em; color: #fff; text-decoration: none; } .merek span { display: block; }
+#sisi .bagian + .bagian { border-top: 1px solid rgb(255 255 255 / .3); padding-top: 14px; }
+#sisi :is(li a, .awan, .tahan) { display: grid; grid-template-columns: 52px max-content; align-items: center; width: calc(100% - 20px); min-height: var(--baris); margin: 0 10px; padding: 0; border: 0; overflow: hidden; color: #fff; font-weight: 500; line-height: 1.3; text-align: left; text-decoration: none; white-space: nowrap; }
+#sisi .rupa { width: 24px; height: 24px; justify-self: center; }
 #sisi li a[aria-current] { background: #fff; color: var(--rel); font-weight: 700; }
-#sisi .sisi-bawah { margin-top: auto; display: grid; gap: 14px; }
-#sisi .tahan { padding-inline: 8px; background: var(--merah); border-color: var(--merah); color: #fff; }
-.awan { font-size: 15px; line-height: 1.35; color: var(--tinta2); text-decoration: none; } #sisi .awan { color: #fff; } .awan.galat { color: var(--awas); } #sisi .awan.galat { color: #FFE09A; font-weight: 600; }
+#sisi .sisi-bawah { margin-top: auto; display: grid; gap: 8px; }
+#sisi .tahan { min-height: 44px; background: var(--merah); font-weight: 700; transition: background-color 120ms ease; }
+.awan { font-size: 15px; line-height: 1.35; color: var(--tinta2); text-decoration: none; } .awan.galat { color: var(--awas); }
+#sisi .awan span { width: 168px; white-space: normal; } #sisi .awan:has(.galat), #sisi .awan .galat { color: #FFF0CC; font-weight: 600; }
+#sisi.buka, #sisi:has(:focus-visible) { width: 252px; transition-delay: 0ms; } #sisi.buka span, #sisi:has(:focus-visible) span { opacity: 1; transition-delay: 60ms; }
+@media (hover: hover) { #sisi:hover { width: 252px; transition-delay: 70ms; } #sisi:hover span { opacity: 1; transition-delay: 130ms; } }
+@media (prefers-reduced-transparency: reduce) { #sisi { background: var(--rel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 #utama { padding: 40px 48px 88px; max-width: 1240px; width: 100%; }
 #utama.depan { padding: 0; max-width: none; }
 #utama:focus { outline: none; }
@@ -373,7 +383,7 @@ dialog.tahan :focus-visible { outline-color: var(--tinta); }
 @media (hover: hover) and (pointer: fine) {
   a:hover { text-decoration-thickness: 2px; }
   #sisi li a:not([aria-current]):hover { background: rgb(255 255 255 / .16); }
-  #sisi .tahan:hover, .tmb.merah:hover { background: #A81D25; border-color: #A81D25; }
+  #sisi .awan:hover { background: rgb(255 255 255 / .16); } #sisi .tahan:hover { background: #A81D25; } .tmb.merah:hover { background: #A81D25; border-color: #A81D25; }
   .tmb:hover { background: var(--f-muda2); } .tmb.utama:hover { background: var(--rel); border-color: var(--rel); color: #fff; } .tmb.tipis:hover { background: none; text-decoration-thickness: 2px; } .tmb:disabled:hover { background: transparent; }
   .hari-aksi .sudah:hover { background: var(--f); }
   .langkah li:not(.ok) .kotak:hover { background: color-mix(in srgb, var(--f) 40%, var(--lembar)); color: var(--tinta); }
@@ -447,7 +457,7 @@ dialog.tahan :focus-visible { outline-color: var(--tinta); }
 /* ---------- gerak dikurangi: memudar saja, tanpa perpindahan ---------- */
 @media (prefers-reduced-motion: reduce) {
   .tmb:active, .kotak:active, .chip button:active, #jam button:active, .centang:active i { transform: none; }
-  .pion-lajur, .mgg > summary .rupa { transition: none; } .pion.loncat svg { animation: none; } .papan button.cap { animation-name: pudar; }
+  #sisi { transition: none; } .pion-lajur, .mgg > summary .rupa { transition: none; } .pion.loncat svg { animation: none; } .papan button.cap { animation-name: pudar; }
   .langkah li.baru .kotak .rupa, .kabar-isi.tutup { transform: none; }
   dialog, dialog[open] { opacity: 0; transform: none; } dialog[open] { opacity: 1; }
   @starting-style { dialog[open] { opacity: 0; transform: none; } #jam, .kabar-isi, .langkah li.baru .kotak .rupa { transform: none; } }

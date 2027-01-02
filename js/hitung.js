@@ -132,7 +132,7 @@ const Hitung = (() => {
     if (paksa || c.asal === 'lichess' || (!ada(c.bullet) && !ada(c.blitz))) { s.cek[w] = { ...c, ...l, asal: 'lichess' }; return true; }
     return false;
   }
-  const ratingPatokan = s => s.lichess.rating?.[/klasik/i.test(s.atur.patokan) ? 'classical' : 'rapid'] || null;
+  const ratingPatokan = s => s.lichess.rating?.rapid || null; // patokannya selalu rapid: rencana di Lichess paling lama 15+10
   // Rating dari partai ke partai, urut waktu. jenis: 'rapid' atau 'classical'
   const riwayatRating = (s, jenis) => Object.entries(s.lichess.riwayat || {}).filter(([, r]) => r.jenis === jenis).map(([id, r]) => ({ id, ...r, sesudah: r.sebelum + r.selisih })).sort((a, b) => a.t - b.t);
   // Hari dengan bullet, atau blitz padahal kuota minggu itu nol

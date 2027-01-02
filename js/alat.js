@@ -18,8 +18,16 @@ const s = (tag, a, ...c) => pasang(isi(document.createElementNS(SVGNS, tag), c),
 const ikon = (id, kelas) => s('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true', class: kelas }, s('use', { href: '#' + id }));
 const cek = () => s('svg', { viewBox: '0 0 18 18', 'aria-hidden': 'true' }, s('path', { d: 'M3 9.5 7.2 14 15 4.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 3 }));
 // Ikon garis: satu ketebalan untuk semua tombol dan tanda
-const RUPA = { kiri: 'M11.5 3 5.5 9l6 6', kanan: 'M6.5 3l6 6-6 6', awal: 'M14 3 8 9l6 6M4 3v12', akhir: 'M4 3l6 6-6 6M14 3v12', bawah: 'M3 6l6 6 6-6', cek: 'M3 9.5 7.2 14 15 4.5', silang: 'M4 4l10 10M14 4 4 14' };
-const rupa = n => s('svg', { viewBox: '0 0 18 18', 'aria-hidden': 'true', class: 'rupa' }, s('path', { d: RUPA[n], fill: 'none', stroke: 'currentColor', 'stroke-width': 2.6 }));
+const RUPA = { kiri: 'M11.5 3 5.5 9l6 6', kanan: 'M6.5 3l6 6-6 6', awal: 'M14 3 8 9l6 6M4 3v12', akhir: 'M4 3l6 6-6 6M14 3v12', bawah: 'M3 6l6 6 6-6', cek: 'M3 9.5 7.2 14 15 4.5', silang: 'M4 4l10 10M14 4 4 14',
+  // menu kiri, digambar dengan garis lebih tipis
+  bidak: 'M9 2.4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM5.8 7.6h6.4M7.5 7.8c0 2.8-1 4.3-2.9 5.5h8.8c-1.9-1.2-2.9-2.7-2.9-5.5M3.2 15.6h11.6',
+  daftar: 'M2.2 3.7h2.4M2.2 9h2.4M2.2 14.3h2.4M7 3.7h9M7 9h9M7 14.3h9', papan: 'M2.5 2.5h13v13h-13zM9 2.5v13M2.5 9h13M9 4.1h6.5M9 5.7h6.5M9 7.3h6.5M2.5 10.7H9M2.5 12.3H9M2.5 13.9H9',
+  lapor: 'M6 3.6H3.3v12h11.4v-12H12M6 2.1h6v3H6zM6 10.3l2.3 2.3 4-4.6', grafik: 'M2.5 2v13.5H16M5.3 11.7l3.2-3.9 2.6 2.3 4.4-5.6',
+  kalender: 'M2.5 3.9h13v11.6h-13zM2.5 7.9h13M6 1.6v4M12 1.6v4', buku: 'M9 4.4C7 3.1 4.6 2.7 2 2.9v11.3c2.6-.2 5 .2 7 1.5 2-1.3 4.4-1.7 7-1.5V2.9c-2.6-.2-5 .2-7 1.5zv11.3',
+  jam: 'M9 2a7 7 0 1 1 0 14A7 7 0 0 1 9 2zM9 4.9v4.4l3 1.8', piala: 'M5 2.4h8v4.4a4 4 0 0 1-8 0zM5 3.9H2.2c0 2.6 1 4 3.1 4.3M13 3.9h2.8c0 2.6-1 4-3.1 4.3M9 10.8v4.6M5.4 15.5h7.2',
+  tanya: 'M2.5 2.5h13v13h-13zM6.8 7.2c0-1.4 1-2.2 2.3-2.2s2.2.8 2.2 2c0 1.7-2.3 1.7-2.3 3.5M9 11.9v1.7', simpan: 'M3 4.5c0-1.3 2.7-2.3 6-2.3s6 1 6 2.3-2.7 2.3-6 2.3-6-1-6-2.3zv9c0 1.3 2.7 2.3 6 2.3s6-1 6-2.3v-9M3 9c0 1.3 2.7 2.3 6 2.3s6-1 6-2.3',
+  awan: 'M5 14.4a3.3 3.3 0 0 1-.3-6.6 4.5 4.5 0 0 1 8.7-.6 3.6 3.6 0 0 1 .2 7.2z', larang: 'M9 2a7 7 0 1 1 0 14A7 7 0 0 1 9 2zM4.1 4.1l9.8 9.8' };
+const rupa = (n, tebal = 2.6) => s('svg', { viewBox: '0 0 18 18', 'aria-hidden': 'true', class: 'rupa' }, s('path', { d: RUPA[n], fill: 'none', stroke: 'currentColor', 'stroke-width': tebal }));
 const halus = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 const koma = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const tanda = n => n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';

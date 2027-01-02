@@ -102,11 +102,11 @@ Lima tinta cetak di atas kertas dingin. Semua token ada di awal `css/gaya.css`, 
 
 ## Layout
 
-Menu kiri 224px, isi maksimal 1240px. Hari ini dibagi dua: tugas di kiri, lembar perjalanan di kanan (50%, maksimal 780px). Di bawah 1140px menjadi satu kolom, di bawah 760px menu pindah ke bilah bawah. Tinggi layar 860px ke bawah memakai tanggal satu baris supaya semua langkah langsung terlihat.
+Menu kiri berupa rel ikon 72px yang melebar menjadi 252px di atas isi halaman saat didatangi kursor; isi maksimal 1240px. Hari ini dibagi dua: tugas di kiri, lembar perjalanan di kanan (50%, maksimal 780px). Di bawah 1140px menjadi satu kolom, di bawah 760px menu pindah ke bilah bawah. Tinggi layar 860px ke bawah memakai tanggal satu baris supaya semua langkah langsung terlihat.
 
 ## Elevation & Depth
 
-Tidak ada bayangan. Kedalaman datang dari bidang putih di atas alas, garis tinta 2px untuk batas bagian, dan garis halus 1px untuk baris.
+Tidak ada bayangan. Hanya menu kiri yang memakai kaca buram, karena ia melayang di atas isi. Selain itu, kedalaman datang dari bidang putih di atas alas, garis tinta 2px untuk batas bagian, dan garis halus 1px untuk baris.
 
 ## Shapes
 
@@ -120,6 +120,9 @@ Garis 2px, tinggi minimal 46px, menyusut ke 0.97 saat ditekan (160ms). Hitam pen
 ### Inputs
 Garis 2px tinta redup, menjadi warna fase saat fokus. Latar berlawanan dengan bidang di belakangnya.
 
+### Menu kiri
+Bawaannya hanya ikon. Melebar saat didatangi kursor atau fokus keyboard (240ms), tanpa menggeser isi. Di layar sentuh, ketukan pertama membuka dan ketukan kedua memilih. Kacanya `--rel` 62% dengan `blur(12px) saturate(1.6) brightness(.5)`; `brightness` menjaga kontras teks putih minimal 4.5 di atas halaman putih, jadi ukur lagi kalau angkanya diubah. Ikonnya `rupa(nama, 1.7)`.
+
 ### Papan 180 petak
 Satu petak per hari, satu kolom per minggu. Penuh berarti selesai, bergaris berarti terlewat, muda berarti belum tiba, sudut merah berarti kebablasan. Saat hari ditandai selesai, petaknya dicap (320ms) dan bidaknya melompat (560ms).
 
@@ -129,11 +132,11 @@ Dialog masuk 250ms dan keluar 200ms; di HP naik dari bawah. Pesan bawah memakai 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** pakai `rupa('nama')` di `js/alat.js` untuk ikon garis baru (kotak 18, tebal 2.6).
+- **Do** pakai `rupa('nama')` di `js/alat.js` untuk ikon garis baru (kotak 18, tebal 2.6; 1.7 untuk menu kiri).
 - **Do** beri versi lembut di blok `prefers-reduced-motion` untuk setiap gerak baru.
 - **Do** naikkan `VERSI` di `sw.js` dan `?v=` di `index.html` setiap file aplikasi berubah.
 
 ### Don't:
 - **Don't** beri animasi saat pindah halaman; itu dilakukan puluhan kali sehari.
 - **Don't** pakai karakter seperti ✓ atau › sebagai ikon.
-- **Don't** tambah bayangan, sudut membulat, atau gradasi.
+- **Don't** tambah bayangan, sudut membulat, gradasi, atau kaca di luar menu kiri.

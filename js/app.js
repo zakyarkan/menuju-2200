@@ -37,9 +37,9 @@ const kapital = t => t[0].toUpperCase() + t.slice(1);
 
 /* ---------- menu ---------- */
 const MENU = [
-  ['', 'Hari ini', 'p'], ['harian', 'Harian', 'r'], ['log', 'Log Partai', 'n'], ['checkin', 'Check-in', 'b'], ['ringkasan', 'Ringkasan', 'q'],
-  ['rencana', 'Rencana 26 Minggu'], ['materi', 'Materi Mingguan'], ['jadwal', 'Jadwal & Aturan'], ['fide', 'Jalur FIDE'], ['cara', 'Cara Pakai'], ['data', 'Data & cadangan']
-];
+  ['', 'Hari ini', 'bidak', 'p'], ['harian', 'Harian', 'daftar', 'r'], ['log', 'Log Partai', 'papan', 'n'], ['checkin', 'Check-in', 'lapor', 'b'], ['ringkasan', 'Ringkasan', 'grafik', 'q'],
+  ['rencana', 'Rencana 26 Minggu', 'kalender'], ['materi', 'Materi Mingguan', 'buku'], ['jadwal', 'Jadwal & Aturan', 'jam'], ['fide', 'Jalur FIDE', 'piala'], ['cara', 'Cara Pakai', 'tanya'], ['data', 'Data & cadangan', 'simpan']
+]; // alamat, nama, ikon di menu kiri, buah catur di bilah bawah HP
 const TAB = { 'Log Partai': 'log', 'Check-in': 'checkin', 'Ringkasan': 'ringkasan', 'Harian': 'harian', 'Materi Mingguan': 'materi', 'Jadwal & Aturan': 'jadwal', 'Jalur FIDE': 'fide', 'Rencana 26 Minggu': 'rencana' };
 // Nama tab dan alamat web di dalam teks rencana dijadikan tautan
 function kaitkan(teks) {
@@ -51,11 +51,15 @@ function kaitkan(teks) {
 const faseKe = w => R.minggu[w - 1].fase;
 function warnai() { const akar = document.documentElement; akar.dataset.fase = faseKe(mIni()); document.querySelector('meta[name=theme-color]').content = getComputedStyle(akar).getPropertyValue('--rel').trim(); }
 function menu(jalur) {
-  warnai(); const akt = jalur === 'hari' ? '' : jalur, li = ([id, nama]) => h('li', {}, h('a', { href: '#/' + id, 'aria-current': akt === id ? 'page' : null }, nama));
-  document.getElementById('sisi').replaceChildren(h('a.merek', { href: '#/' }, 'Menuju 2200'), h('ul.bagian', {}, MENU.slice(0, 5).map(li)), h('ul.bagian', {}, MENU.slice(5).map(li)), h('.sisi-bawah', {}, Awan.aktif ? h('a.awan', { href: '#/data', 'data-awan': '' }) : null, h('button.tmb.merah.tahan', { type: 'button', onclick: bukaTahan }, 'Pengen main bullet?')));
+  warnai(); const akt = jalur === 'hari' ? '' : jalur, li = ([id, nama, r]) => h('li', {}, h('a', { href: '#/' + id, 'aria-current': akt === id ? 'page' : null }, rupa(r, 1.7), h('span', {}, nama)));
+  sisi.replaceChildren(h('a.merek', { href: '#/' }, h('span', {}, 'Menuju'), ' 2200'), h('ul.bagian', {}, MENU.slice(0, 5).map(li)), h('ul.bagian', {}, MENU.slice(5).map(li)), h('.sisi-bawah', {}, Awan.aktif ? h('a.awan', { href: '#/data' }, rupa('awan', 1.7), h('span', { 'data-awan': '' })) : null, h('button.tahan', { type: 'button', onclick: bukaTahan }, rupa('larang', 1.7), h('span', {}, 'Pengen main bullet?'))));
   const lain = MENU.slice(4).some(m => m[0] === akt);
-  document.getElementById('bawah').replaceChildren(...MENU.slice(0, 4).map(([id, nama, b]) => h('a', { href: '#/' + id, 'aria-current': akt === id ? 'page' : null }, ikon((akt === id ? 'p-' : 'i-') + b), nama)), h('button', { type: 'button', 'aria-current': lain ? 'page' : null, onclick: bukaLain }, ikon((lain ? 'p-' : 'i-') + 'q'), 'Lainnya'));
+  document.getElementById('bawah').replaceChildren(...MENU.slice(0, 4).map(([id, nama, , b]) => h('a', { href: '#/' + id, 'aria-current': akt === id ? 'page' : null }, ikon((akt === id ? 'p-' : 'i-') + b), nama)), h('button', { type: 'button', 'aria-current': lain ? 'page' : null, onclick: bukaLain }, ikon((lain ? 'p-' : 'i-') + 'q'), 'Lainnya'));
 }
+// Menu kiri hanya ikon. Tetikus dan keyboard membukanya lewat CSS. Di layar sentuh, ketukan pertama membuka menunya dan ketukan berikutnya memilih.
+const sisi = document.getElementById('sisi'); let jari = false;
+addEventListener('pointerdown', e => { jari = e.pointerType !== 'mouse'; if (!sisi.contains(e.target)) sisi.classList.remove('buka'); });
+sisi.addEventListener('click', e => { if (!e.detail) return; document.activeElement.blur(); if (!jari) return; if (!sisi.classList.contains('buka')) { e.preventDefault(); e.stopPropagation(); sisi.classList.add('buka'); } else if (e.target.closest('a, button')) sisi.classList.remove('buka'); }, true);
 function dialog(kelas, ...c) {
   const d = h('dialog', { class: kelas }, ...c); document.body.append(d);
   d.addEventListener('close', () => setTimeout(() => d.remove(), 240)); d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.showModal(); return d;
@@ -292,9 +296,9 @@ function buktiHari(t) {
 }
 function panelLichess() {
   if (!S.atur.lichess) return h('section', {}, h('h3', {}, 'Sambungkan Lichess'), h('p.redup', { style: { margin: '4px 0 10px' } }, 'Bullet, blitz, puzzle, dan partai rapid terisi sendiri. Tanpa kata sandi.'), formLichess('lcd'));
-  const b = H.hariBersih(S, kini), nol = !H.kuotaBlitz(S, mIni()), q = S.lichess, jam = q.terakhir && new Date(q.terakhir), rt = H.ratingPatokan(S), akhirR = H.riwayatRating(S, /klasik/i.test(S.atur.patokan) ? 'classical' : 'rapid').pop();
+  const b = H.hariBersih(S, kini), nol = !H.kuotaBlitz(S, mIni()), q = S.lichess, jam = q.terakhir && new Date(q.terakhir), rt = H.ratingPatokan(S), akhirR = H.riwayatRating(S, 'rapid').pop();
   return h('section.lichess', {}, b !== null ? h('p.bersih', {}, h('span.besar', {}, b), h('span', {}, b === 0 ? (nol ? 'Hari ini sudah main bullet atau blitz' : 'Hari ini sudah main bullet') : nol ? 'hari tanpa bullet dan blitz' : 'hari tanpa bullet')) : null,
-    rt ? h('p', {}, `Rating ${/klasik/i.test(S.atur.patokan) ? 'klasik' : 'rapid'} ${rt.rating}`, akhirR ? `, ${akhirR.selisih === 0 ? 'tidak berubah' : `${akhirR.selisih > 0 ? 'naik' : 'turun'} ${Math.abs(akhirR.selisih)}`} di partai terakhir. ` : '. ', akhirR ? h('a', { href: '#/ringkasan' }, 'Lihat grafik') : null) : null,
+    rt ? h('p', {}, `Rating rapid ${rt.rating}`, akhirR ? `, ${akhirR.selisih === 0 ? 'tidak berubah' : `${akhirR.selisih > 0 ? 'naik' : 'turun'} ${Math.abs(akhirR.selisih)}`} di partai terakhir. ` : '. ', akhirR ? h('a', { href: '#/ringkasan' }, 'Lihat grafik') : null) : null,
     rt?.sementara ? h('p.kecil.redup', { style: { marginTop: '2px' } }, `Masih sementara (${rt.partai} partai), jadi belum dipakai di check-in.`) : null,
     h('p.kecil.redup', { style: { marginTop: '4px' } }, gagalSinkron && !sedangSinkron ? gagalSinkron + ' ' : '', jam ? `Dari akun ${S.atur.lichess}, ${H.hariIni(jam) === kini ? '' : H.tglPendek(H.hariIni(jam), false) + ' '}pukul ${String(jam.getHours()).padStart(2, '0')}.${String(jam.getMinutes()).padStart(2, '0')}. ` : `Mengambil data ${S.atur.lichess}. `, h('button.sebaris', { type: 'button', onclick: e => perbarui(e.target) }, 'Perbarui')));
 }
@@ -414,15 +418,15 @@ HAL.checkin = a => {
 HAL.ringkasan = () => { const atas = h('div'), gambar = () => atas.replaceChildren(...isi(h('div'), isiRingkasan()).childNodes); gambar(); gambarGrafik = gambar; return [atas, pengaturan(gambar)]; };
 let jenisRating = null, semuaRiwayat = false;
 function bagianRating(W) {
-  const jenis = jenisRating || (/klasik/i.test(S.atur.patokan) ? 'classical' : 'rapid'), l = H.riwayatRating(S, jenis), n = l.length, nama = jenis === 'rapid' ? 'rapid' : 'klasik', ganti = (id, t) => h('button', { type: 'button', 'aria-pressed': String(jenis === id), 'data-fokus': 'jr' + id, onclick: () => { jenisRating = id; semuaRiwayat = false; gambarGrafik?.(); document.querySelector(`[data-fokus="jr${id}"]`)?.focus({ preventScroll: true }); } }, t);
+  const adaKlasik = H.riwayatRating(S, 'classical').length > 0, jenis = adaKlasik && jenisRating || 'rapid', l = H.riwayatRating(S, jenis), n = l.length, nama = jenis === 'rapid' ? 'rapid' : 'klasik', ganti = (id, t) => h('button', { type: 'button', 'aria-pressed': String(jenis === id), 'data-fokus': 'jr' + id, onclick: () => { jenisRating = id; semuaRiwayat = false; gambarGrafik?.(); document.querySelector(`[data-fokus="jr${id}"]`)?.focus({ preventScroll: true }); } }, t);
   const awal = n && l[0].sebelum, akhir = n && l[n - 1].sesudah, beda = akhir - awal, baris = [...l].reverse();
   let isiB;
   if (!S.atur.lichess) isiB = h('.kosong', {}, h('h3', {}, 'Sambungkan Lichess dulu'), h('p', {}, 'Rating sesudah setiap partai diambil otomatis dari akun Anda.'), formLichess('lcr'));
-  else if (!n) isiB = h('.kosong', {}, h('h3', {}, S.lichess.riwayat ? `Belum ada partai ${nama} rated` : 'Mengambil data dari Lichess'), h('p', {}, jenis === 'rapid' ? 'Partai 15+10 rated masuk ke sini sendiri setelah selesai.' : 'Partai 30+20 hari Sabtu masuk ke sini, karena Lichess menghitungnya sebagai klasik, bukan rapid.'));
+  else if (!n) isiB = h('.kosong', {}, h('h3', {}, S.lichess.riwayat ? `Belum ada partai ${nama} rated` : 'Mengambil data dari Lichess'), h('p', {}, 'Partai 15+10 rated masuk ke sini sendiri setelah selesai.'));
   else isiB = [h('.grafik', {}, h('h3', {}, `Mulai ${awal}, sekarang ${akhir}. ${beda === 0 ? 'Sama' : `${beda > 0 ? 'Naik' : 'Turun'} ${Math.abs(beda)}`} dalam ${n} partai.`), h('p', {}, l[n - 1].sementara ? 'Titik kosong: rating masih sementara, jadi naik turunnya besar. Angkanya tenang setelah beberapa belas partai.' : l.some(x => x.sementara) ? 'Titik kosong: rating waktu itu masih sementara.' : 'Setiap titik adalah rating sesudah satu partai.'), grafikPerPartai(l, W, id => { if (S.log.some(p => p.id === id)) location.hash = '#/log/' + id; })),
     h('.geserx', {}, h('table.angka.padat.riwayat', {}, h('thead', {}, h('tr', {}, ['Tanggal', 'Lawan', 'Hasil'].map(x => h('th', { scope: 'col' }, x)), ['Sebelum', 'Perubahan', 'Sesudah'].map(x => h('th.n' + (x === 'Sebelum' ? '.sblm' : ''), { scope: 'col' }, x)))), h('tbody', {}, (semuaRiwayat ? baris : baris.slice(0, 8)).map(x => h('tr', {}, h('td', { style: { whiteSpace: 'nowrap' } }, H.tglPendek(H.hariIni(new Date(x.t)), false)), h('td', {}, S.log.some(p => p.id === x.id) ? h('a', { href: '#/log/' + x.id }, x.lawan) : x.lawan, x.ratingLawan ? ` (${x.ratingLawan})` : ''), h('td', {}, h('b', { class: x.hasil }, x.hasil)), h('td.n.sblm', {}, x.sebelum), h('td.n', {}, h('b', {}, tanda(x.selisih))), h('td.n', {}, x.sesudah)))))),
     n > 8 ? h('button.tmb.mungil', { type: 'button', style: { marginTop: '10px' }, onclick: () => { semuaRiwayat = !semuaRiwayat; gambarGrafik?.(); } }, semuaRiwayat ? 'Tampilkan 8 terakhir' : `Tampilkan semua ${n} partai`) : null];
-  return h('section.blok', {}, h('.deret', { style: { justifyContent: 'space-between', marginBottom: '14px' } }, h('h2', {}, 'Rating dari partai ke partai'), h('.pilihan', { role: 'group', 'aria-label': 'Jenis rating' }, ganti('rapid', 'Rapid'), ganti('classical', 'Klasik'))), isiB);
+  return h('section.blok', {}, h('.deret', { style: { justifyContent: 'space-between', marginBottom: '14px' } }, h('h2', {}, 'Rating dari partai ke partai'), adaKlasik && h('.pilihan', { role: 'group', 'aria-label': 'Jenis rating' }, ganti('rapid', 'Rapid'), ganti('classical', 'Klasik'))), isiB);
 }
 function isiRingkasan() {
   const k = H.skor(S), py = H.penyebab(S), mx = Math.max(1, ...py.map(p => p.jumlah)), W = Math.max(290, lebarUtama() - (innerWidth < 760 ? 0 : 48)), w0 = mIni();
@@ -438,10 +442,9 @@ function isiRingkasan() {
 function pengaturan(gambar) {
   const f = (id, label, el, ket) => h('.isian.l6', {}, h('label', { for: id }, label), pasang(el, { id }), ket ? h('small', {}, ket) : null), set = (k, v) => { ubah(x => { x.atur[k] = v; }, false); gambar(); };
   return h('section.blok', { id: 'pengaturan' }, h('h2', {}, 'Pengaturan'), h('p', {}, 'Boleh diubah kapan saja. Semua target ikut menyesuaikan.'), h('.lembar', {}, h('.borang', {},
-    f('awal', 'Rating awal', h('input', { type: 'number', min: 400, max: 3200, inputmode: 'numeric', value: S.atur.awal ?? '', onchange: e => { const v = Number(e.target.value); v >= 400 && v <= 3200 ? set('awal', v) : kabar('Isi rating antara 400 dan 3200.'); } }), 'Angka asli di hari pertama, sesuai kategori patokan.'),
+    f('awal', 'Rating awal', h('input', { type: 'number', min: 400, max: 3200, inputmode: 'numeric', value: S.atur.awal ?? '', onchange: e => { const v = Number(e.target.value); v >= 400 && v <= 3200 ? set('awal', v) : kabar('Isi rating antara 400 dan 3200.'); } }), 'Rating rapid Lichess di hari pertama.'),
     f('target', 'Target rating', h('input', { type: 'number', min: 500, max: 3300, inputmode: 'numeric', value: S.atur.target, onchange: e => { const v = Number(e.target.value); v >= 500 && v <= 3300 ? set('target', v) : kabar('Isi target antara 500 dan 3300.'); } })),
     f('mulai', 'Tanggal mulai', h('input', { type: 'date', value: S.atur.mulai, onchange: e => e.target.value && set('mulai', e.target.value) }), 'Kalau digeser, geser per 7 hari supaya hari Kamis tetap hari pembukaan.'),
-    f('patokan', 'Kategori patokan', pilihS('patokan', R.pilihan.patokan, S.atur.patokan, null, e => set('patokan', e.target.value))),
     f('porsi', 'Porsi menit latihan yang harus dicentang per minggu (%)', h('input', { type: 'number', min: 10, max: 100, step: 5, inputmode: 'numeric', value: Math.round(S.atur.porsi * 100), onchange: e => { const v = Number(e.target.value); v >= 10 && v <= 100 ? set('porsi', v / 100) : kabar('Isi antara 10 dan 100.'); } }), 'Di bawah porsi ini statusnya Jam kurang.'))));
 }
 
@@ -468,9 +471,9 @@ function gantiMateri(w) {
 /* ---------- Jadwal, Cara Pakai ---------- */
 const tabel = (kepala, baris, kelas = '') => h('.geserx', {}, h('table.tumpuk', { class: 'tumpuk ' + kelas }, h('thead', {}, h('tr', {}, kepala.map(x => h('th', { scope: 'col' }, x)))), h('tbody', {}, baris.map(b => h('tr', {}, b.map((x, i) => i ? h('td', { 'data-j': kepala[i].length < 9 && typeof x === 'string' ? kepala[i] : null }, x) : h('th', { scope: 'row' }, x)))))));
 HAL.jadwal = () => {
-  const tot = R.polaMinggu.hari.reduce((a, d) => a + d.menit, 0), hi = H.namaHari(kini);
+  const tot = R.polaMinggu.hari.reduce((a, d) => a + d.menit, 0), paling = Math.max(...R.polaMinggu.hari.map(d => d.menit)), hi = H.namaHari(kini);
   return [h('.kepala', {}, h('div', {}, h('h1', {}, 'Jadwal & Aturan'), h('p', {}, R.polaMinggu.judul, '.'))),
-    h('.geserx', {}, h('table.tumpuk.pola', {}, h('thead', {}, h('tr', {}, ['Hari', 'Menit', 'Sesi', 'Cara mengerjakan'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', {}, R.polaMinggu.hari.map(d => h('tr', { class: d.hari === hi ? 'kini' : '' }, h('th', { scope: 'row' }, d.hari), h('td', {}, h('.bar', {}, h('span.angka', {}, d.menit), h('i', { style: { width: d.menit / 150 * 100 + '%' } }))), h('td', { style: { fontWeight: 650 } }, d.sesi), h('td', {}, d.cara))), h('tr', {}, h('th', { scope: 'row' }, 'Total'), h('td.angka', {}, tot), h('td', { style: { fontWeight: 650 } }, `${koma(tot / 60)} jam per minggu`), h('td', {}))))),
+    h('.geserx', {}, h('table.tumpuk.pola', {}, h('thead', {}, h('tr', {}, ['Hari', 'Menit', 'Sesi', 'Cara mengerjakan'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', {}, R.polaMinggu.hari.map(d => h('tr', { class: d.hari === hi ? 'kini' : '' }, h('th', { scope: 'row' }, d.hari), h('td', {}, h('.bar', {}, h('span.angka', {}, d.menit), h('i', { style: { width: d.menit / paling * 100 + '%' } }))), h('td', { style: { fontWeight: 650 } }, d.sesi), h('td', {}, d.cara))), h('tr', {}, h('th', { scope: 'row' }, 'Total'), h('td.angka', {}, tot), h('td', { style: { fontWeight: 650 } }, `${koma(tot / 60)} jam per minggu`), h('td', {}))))),
     h('section.blok', {}, h('h2', {}, 'Aturan lepas dari bullet dan blitz'), tabel(['Aturan', 'Isi'], R.aturan.map(a => [a.nama, kaitkan(a.isi)])), h('.deret', { style: { marginTop: '14px' } }, h('button.tmb.merah', { type: 'button', onclick: bukaTahan }, 'Pengen main bullet?'))),
     h('section.blok', {}, h('h2', {}, 'Rutinitas setiap langkah'), h('.lembar', {}, ritual())),
     h('section.blok', {}, h('h2', {}, 'Buku dan alat (satu per bidang sudah cukup)'), tabel(['Bidang', 'Sumber', 'Catatan'], R.buku.map(b => [b.bidang, b.sumber, b.catatan])))];
